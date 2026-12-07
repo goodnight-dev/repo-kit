@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    // Type-checking only. tsdown builds the bin, and Node runs the sources as
+    // they are.
+    "noEmit": true,
+
+    // Node 24, the oldest release the package supports, runs all of ES2025.
+    "lib": ["es2025"],
+    "module": "nodenext",
+    "target": "es2025",
+    "types": ["node"],
+    "resolveJsonModule": true,
+
+    // Strictness: every check TypeScript offers.
+    "strict": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
+    "noUncheckedSideEffectImports": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "useUnknownInCatchVariables": true,
+
+    // Everything a file exports carries its type, so a declaration file could
+    // be written from each file on its own. isolatedDeclarations needs
+    // declaration, which noEmit keeps from writing anything.
+    "declaration": true,
+    "isolatedDeclarations": true,
+
+    // Module hygiene: only syntax that Node can strip without a build step.
+    // Relative imports name the .ts file, as Node's type stripping requires.
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "libReplacement": false,
+    "moduleDetection": "force",
+    "verbatimModuleSyntax": true,
+
+    // Declaration files in node_modules are not ours to fix; every file in
+    // this repository is still checked in full.
+    "skipLibCheck": true
+  },
+  // Listed one by one, so the type check never reaches the local working
+  // folders, which can hold whole copies of the repository.
+  "include": ["src", "tsdown.config.ts", "vitest.config.ts"]
+}

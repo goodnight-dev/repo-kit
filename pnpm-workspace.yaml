@@ -1,6 +1,20 @@
 # pnpm reads its settings from this file. The repository holds a single
 # package, so there is no list of workspace packages.
 
+# The version of every development dependency, with the reason for any that is
+# held back. package.json refers to these entries with `catalog:`.
+catalog:
+  # The types of the oldest Node.js release the package supports, so code that
+  # needs a newer release fails the type check.
+  '@types/node': 24.19.4
+  tsdown: 0.23.8
+  # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7 waits
+  # until it does.
+  typescript: 6.0.3
+  # Vitest needs Vite as a peer dependency.
+  vite: 8.4.1
+  vitest: 5.1.2
+
 # Dependency versions live in a catalog in this file, and `pnpm add` refuses a
 # version outside it. Manifests record exact versions; the lockfile and
 # Dependabot handle upgrades.
