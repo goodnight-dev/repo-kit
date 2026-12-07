@@ -1,0 +1,36 @@
+{
+  "name": "@goodnight-dev/repo-kit",
+  "version": "0.0.0",
+  "description": "Standard config and community files, copied into a repository and kept in step",
+  "keywords": [
+    "cli",
+    "developer-tools",
+    "scaffolding",
+    "templates"
+  ],
+  "homepage": "https://github.com/goodnight-dev/repo-kit#readme",
+  "bugs": {
+    "url": "https://github.com/goodnight-dev/repo-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goodnight-dev/repo-kit.git"
+  },
+  "license": "MIT",
+  "author": "Ian Goodnight",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "repo-kit": "dist/cli.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  }
+}
