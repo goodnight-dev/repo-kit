@@ -32,7 +32,8 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "check": "pnpm run format && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run check:package",
+    "check": "pnpm run format && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run check:package && pnpm run check:copies",
+    "check:copies": "node dist/cli.mjs check",
     "check:package": "node scripts/check-package.ts",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
