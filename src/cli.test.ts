@@ -1,0 +1,26 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+import packageJson from '../package.json' with { type: 'json' };
+import { exitCode } from './run.ts';
+
+// Node runs the TypeScript source directly, the way npm runs the built bin.
+const cli = fileURLToPath(new URL('cli.ts', import.meta.url));
+
+function repositoryKit(...argv: readonly string[]) {
+  return spawnSync(process.execPath, [cli, ...argv], { encoding: 'utf8' });
+}
+
+describe('repo-kit', () => {
+  it('prints the version and exits with success', () => {
+    const result = repositoryKit('--version');
+
+    expect(result.status).toBe(exitCode.success);
+    expect(result.stdout).toBe(`${packageJson.version}\n`);
+  });
+
+  it('exits with the usage code without a command', () => {
+    expect(repositoryKit().status).toBe(exitCode.usage);
+  });
+});

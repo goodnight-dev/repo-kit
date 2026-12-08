@@ -1,0 +1,136 @@
+name: CI
+
+# Every pull request runs every job, with no path filter: the branch ruleset
+# requires all four checks by name, and a check that never runs never passes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels the run still going for the older
+# one. Runs for main are never stopped midway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The workflow token starts with no permissions; each job asks for what it
+# needs.
+permissions: {}
+
+env:
+  # The `prepare` script installs the git hooks, which CI never runs.
+  LEFTHOOK: '0'
+
+jobs:
+  # Format check, lint, type check, tests, and build: the same `pnpm check` as
+  # the pre-push hook, on the oldest Node release the package supports and on
+  # the newest LTS.
+  check:
+    name: check (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    # Fail a stuck run after 10 minutes instead of GitHub's six-hour default.
+    timeout-minutes: 10
+    permissions:
+      contents: read # to check out the repository
+    strategy:
+      # Each Node release reports on its own, even when the other fails.
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    steps:
+      # Actions are pinned to full commit SHAs, which a moved tag cannot
+      # change. Dependabot updates each SHA together with its version comment.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing in this job pushes, so the token stays out of .git/config.
+          persist-credentials: false
+
+      # Installs the pnpm version pinned in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node ${{ matrix.node }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+
+      # pnpm also checks every lockfile entry against the release-age and
+      # trust policies in pnpm-workspace.yaml.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check
+        run: pnpm check
+
+  # Every commit in the pull request, not only the newest, follows the commit
+  # conventions, so a commit made without the commit-msg hook is caught here.
+  commitlint:
+    name: commitlint
+    # Only a pull request has a range of commits to lint.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out the repository and its history
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, so every commit of the pull request is present.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint the commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+
+  # The workflow files and Dependabot's config, checked for mistakes and for
+  # security problems.
+  workflows:
+    name: workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # actionlint checks syntax, expressions, and the scripts in `run` steps,
+      # through the shellcheck in its official image. The image is pinned by
+      # digest. Dependabot does not update Docker images in workflows, so a
+      # new actionlint release is picked up by hand.
+      - name: Lint the workflows with actionlint
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+        with:
+          args: -color
+
+      # zizmor looks for template injection, excessive permissions, unpinned
+      # actions, and other security problems. The pedantic persona adds code
+      # smells to the security findings. The action installs a zizmor release
+      # pinned by hash, so its SHA pins zizmor too.
+      - name: Audit the workflows with zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+          persona: pedantic
+          strict-collection: true

@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Operating system files
+.DS_Store
+
+# Local working folders: agent worktrees and settings, notes, drafts
+.claude/
+.planning/
+.tmp/
