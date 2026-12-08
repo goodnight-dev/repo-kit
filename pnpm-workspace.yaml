@@ -4,6 +4,7 @@
 # The version of every development dependency, with the reason for any that is
 # held back. package.json refers to these entries with `catalog:`.
 catalog:
+  '@changesets/cli': 3.1.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@commitlint/types': 21.3.0
@@ -26,6 +27,8 @@ catalog:
   jiti: 2.7.0
   lefthook: 2.3.1
   prettier: 3.10.2
+  # tsdown runs publint after the build when it is installed.
+  publint: 0.3.25
   tsdown: 0.23.8
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7 waits
   # until it does.

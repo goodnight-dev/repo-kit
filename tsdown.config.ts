@@ -10,6 +10,9 @@ const config: UserConfig = {
   entry: ['src/cli.ts'],
   failOnWarn: true,
   platform: 'node',
+  // publint checks package.json against the built package: that the bin it
+  // names exists and is published, and that its fields are valid.
+  publint: true,
   target: 'node24',
 };
 

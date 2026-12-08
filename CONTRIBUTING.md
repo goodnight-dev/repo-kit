@@ -15,7 +15,7 @@ and pnpm switches to it on its own.
 
 ```sh
 pnpm install  # dependencies, and the git hooks
-pnpm check    # format check, lint, type check, tests, and build
+pnpm check    # format, lint, typecheck, test, build, check:package
 ```
 
 `pnpm check` runs the same checks as CI. The git hooks, which lefthook
@@ -27,11 +27,15 @@ installs through the `prepare` script, run on every commit and push:
 - **pre-push:** `pnpm check` runs in full, since a change can break a
   file it never touched.
 
-Other scripts: `pnpm test:watch` reruns the tests as files change,
+The build writes the bin to `dist/cli.mjs` and checks `package.json`
+against it with publint. The last step, `pnpm check:package`, lists
+the files the package would publish and fails on any file but the bin,
+`README.md`, `LICENSE`, and `package.json`.
+
+Other scripts: `pnpm test:watch` reruns the tests as files change, and
 `pnpm lint:fix` and `pnpm format:write` apply the fixes the checks
-would ask for, and `pnpm build` writes the bin to `dist/cli.mjs`. Node
-runs the sources directly, so `node src/cli.ts --help` tries a change
-without a build.
+would ask for. Node runs the sources directly, so
+`node src/cli.ts --help` tries a change without a build.
 
 Every dependency version lives in the catalog in
 `pnpm-workspace.yaml`, and `package.json` refers to it with
@@ -95,6 +99,14 @@ asks for `Closes #<issue>`, which closes the issue when the pull
 request merges, for what changed and why, and for how it was checked.
 GitHub requests a review from the code owners.
 
+A pull request that changes the published package, in a way a user of
+repo-kit would notice, includes a changeset. Run `pnpm changeset`,
+pick the bump, `patch`, `minor`, or `major`, and write the changelog
+entry for users, not for the history. Commit the file it adds to
+`.changeset/`. Without a terminal, flags answer the questions:
+`pnpm changeset --patch @goodnight-dev/repo-kit -m "<entry>"`. A
+change to the tests, the docs, or the tooling alone needs none.
+
 CI runs four checks on every pull request: `check (node 24)` and
 `check (node 26)` run `pnpm check`, `commitlint` checks every commit,
 and `workflows` checks the workflow files with actionlint and zizmor.
@@ -144,8 +156,41 @@ lines of a block comment:
 
 ## Releases
 
-repo-kit has no releases yet. The package is not published, and `main`
-is the only version.
+[Changesets](https://github.com/changesets/changesets) decides each
+version and writes `CHANGELOG.md` from the changesets that pull
+requests add, as
+[ADR 0005](docs/decisions/0005-changesets-for-versions.md) records.
+Every push to `main` runs the release workflow,
+`.github/workflows/release.yml`:
+
+1. While changesets are pending, it opens the version pull request,
+   `chore(release): version the package`, or brings it up to date with
+   `main`. The pull request bumps the version, adds the changelog
+   entries, and deletes the changesets. Its one commit is written by
+   the workflow and signed by GitHub, and commitlint exempts its
+   message from the issue trailer.
+2. GitHub runs no workflow on a pull request that GitHub Actions
+   opened until someone with write access approves it. When the
+   release is ready, approve the waiting workflow runs in the pull
+   request's merge box and wait for the four checks. Only the newest
+   update of the pull request needs the approval.
+3. Merging the version pull request publishes the release. The
+   workflow builds, checks, and packs the package, publishes it to
+   npm, tags the commit `v<version>`, and creates a GitHub release
+   with the version's changelog entries.
+
+The workflow publishes through npm's
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), as
+[ADR 0007](docs/decisions/0007-trusted-publishing.md) records. npm
+trusts `release.yml` in this repository, running in the `npm`
+environment, which only `main` can deploy to, so no npm token exists
+anywhere. Each version on npm carries a provenance attestation that
+links it to the commit and the run that built it. Renaming the
+workflow file or the environment stops publishing until the trusted
+publisher on npm is changed to match.
+
+Version 0.0.0 was published by hand, once, to create the package.
+Every later version comes from the release workflow.
 
 ## Security
 

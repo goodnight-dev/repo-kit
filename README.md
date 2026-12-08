@@ -11,8 +11,9 @@ ones nobody has edited.
 ## Status
 
 Early development. The commands described above are not built yet: for
-now the command prints only its version and usage, and the package is
-not on npm.
+now the command prints only its version and usage. Version 0.0.0 on
+npm only holds the package's name; 0.1.0 will be the first release
+with commands.
 
 ## Development
 
@@ -20,7 +21,7 @@ Requires Node.js 24 or later and pnpm 12, pinned in `package.json`.
 
 ```sh
 pnpm install  # also installs the git hooks
-pnpm check    # format check, lint, type check, tests, and build
+pnpm check    # format, lint, typecheck, test, build, check:package
 ```
 
 `pnpm check` runs the same checks as CI.

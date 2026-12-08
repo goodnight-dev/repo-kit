@@ -50,6 +50,7 @@
   // Listed one by one, so the type check never reaches the local working
   // folders, which can hold whole copies of the repository.
   "include": [
+    "scripts",
     "src",
     "commitlint.config.ts",
     "eslint.config.ts",

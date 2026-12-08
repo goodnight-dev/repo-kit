@@ -22,9 +22,9 @@ env:
   LEFTHOOK: '0'
 
 jobs:
-  # Format check, lint, type check, tests, and build: the same `pnpm check` as
-  # the pre-push hook, on the oldest Node release the package supports and on
-  # the newest LTS.
+  # Format check, lint, type check, tests, build, and the check of the files
+  # the package would publish: the same `pnpm check` as the pre-push hook, on
+  # the oldest Node release the package supports and on the newest LTS.
   check:
     name: check (node ${{ matrix.node }})
     runs-on: ubuntu-latest
