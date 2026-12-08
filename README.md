@@ -25,6 +25,12 @@ pnpm check    # format check, lint, type check, tests, and build
 
 `pnpm check` runs the same checks as CI.
 
+## Documentation
+
+- [Decisions](docs/decisions/README.md): the architecture decision
+  records, with the reasoning and the alternatives behind each choice.
+- [Roadmap](docs/roadmap.md): the planned milestones.
+
 ## Contributing
 
 Work starts from an issue and reaches `main` through a pull request.
