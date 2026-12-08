@@ -1,0 +1,194 @@
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import type { Copy, Manifest } from '../manifest.ts';
+
+import { blobId } from '../blob.ts';
+import { exitCode } from '../context.ts';
+import {
+  emptyManifest,
+  manifestPath,
+  readManifest,
+  writeManifest,
+} from '../manifest.ts';
+import {
+  capture,
+  git,
+  readText,
+  temporaryRepository,
+  writeText,
+} from '../testing.ts';
+
+const ownLicense = 'A license of the repository’s own.\n';
+
+/**
+The repository's manifest, which the test has written.
+*/
+function manifestOf(root: string): Manifest {
+  const read = readManifest(root);
+  if (read.kind !== 'read') {
+    throw new Error(`The test repository's manifest is ${read.kind}.`);
+  }
+  return read.manifest;
+}
+
+/**
+Records a copy in the repository's manifest, in place of what it recorded.
+*/
+function record(root: string, file: string, copy: Copy): void {
+  const manifest = manifestOf(root);
+  writeManifest(root, {
+    ...manifest,
+    files: { ...manifest.files, [file]: copy },
+  });
+}
+
+/**
+A repository with the three templates written and recorded.
+*/
+function repository(): string {
+  const root = temporaryRepository();
+  git(root, 'config', 'user.name', 'Ada Lovelace');
+  capture(['add', '.editorconfig', 'CODE_OF_CONDUCT.md', 'LICENSE'], root);
+  return root;
+}
+
+describe('repo-kit check', () => {
+  it('reports each copy as current', () => {
+    expect(capture(['check'], repository())).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout:
+        '.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n',
+    });
+  });
+
+  it('fails on an unedited copy of an earlier version of its template', () => {
+    const root = repository();
+    const earlier = 'An earlier version of the license.\n';
+    writeText(root, 'LICENSE', earlier);
+    record(root, 'LICENSE', { blob: blobId(earlier), template: 'LICENSE' });
+
+    expect(capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
+      stdout:
+        '.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: behind its template, and unedited: repo-kit add LICENSE updates it\n',
+    });
+  });
+
+  it('fails on edited copies with no reason recorded', () => {
+    const root = repository();
+    writeText(root, 'LICENSE', ownLicense);
+    writeText(root, '.editorconfig', 'root = true\n');
+
+    expect(capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 2 copies are out of step with the templates.\n',
+      stdout:
+        '.editorconfig: different from its template, with no reason recorded\nCODE_OF_CONDUCT.md: current\nLICENSE: different from its template, with no reason recorded\n',
+    });
+  });
+
+  it('passes an edited copy with a recorded reason', () => {
+    const root = repository();
+    const written = manifestOf(root).files['LICENSE'];
+    if (written === undefined) {
+      throw new Error('The test repository did not record LICENSE.');
+    }
+    const reason = 'Licensed under Apache 2.0.';
+    writeText(root, 'LICENSE', ownLicense);
+    record(root, 'LICENSE', { ...written, reason });
+
+    expect(capture(['check'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: different from its template, for a recorded reason: ${reason}\n`,
+    });
+  });
+
+  it('reads a checkout with CRLF line endings as current', () => {
+    const root = repository();
+    const license = readText(root, 'LICENSE');
+    writeText(root, 'LICENSE', license.replaceAll('\n', '\r\n'));
+
+    expect(capture(['check'], root).stdout).toContain('LICENSE: current\n');
+  });
+
+  it('fails on a recorded copy that is gone', () => {
+    const root = repository();
+    rmSync(path.join(root, 'LICENSE'));
+
+    expect(capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
+      stdout:
+        '.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: missing\n',
+    });
+  });
+
+  it('fails on a copy of a template this release does not have', () => {
+    const root = repository();
+    writeText(root, 'NOTICE', 'A notice.\n');
+    record(root, 'NOTICE', { blob: blobId('A notice.\n'), template: 'NOTICE' });
+    const result = capture(['check'], root);
+
+    expect(result.code).toBe(exitCode.failure);
+    expect(result.stdout).toContain(
+      'NOTICE: written from NOTICE, which is not a template in this release of repo-kit\n',
+    );
+  });
+
+  it('fails when the manifest has no value for a placeholder', () => {
+    const root = repository();
+    writeManifest(root, { ...manifestOf(root), values: { year: '2026' } });
+    const result = capture(['check'], root);
+
+    expect(result.code).toBe(exitCode.failure);
+    expect(result.stdout).toContain(
+      'LICENSE: its template needs a value for {holder}, and the manifest has none\n',
+    );
+  });
+
+  it('fails without a manifest, and says how to start one', () => {
+    expect(capture(['check'], temporaryRepository())).toStrictEqual({
+      code: exitCode.failure,
+      stderr: `repo-kit: no manifest at ${manifestPath}. repo-kit add <file> starts one.\n`,
+      stdout: '',
+    });
+  });
+
+  it('fails on a manifest it cannot read', () => {
+    const root = repository();
+    writeText(root, manifestPath, '{"version": 1, "files": {}}\n');
+
+    expect(capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: `repo-kit: ${manifestPath} needs "values", an object of strings.\n`,
+      stdout: '',
+    });
+  });
+
+  it('passes a manifest that records no copies', () => {
+    const root = temporaryRepository();
+    writeManifest(root, emptyManifest);
+
+    expect(capture(['check'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${manifestPath} records no copies.\n`,
+    });
+  });
+
+  it.each([
+    [['LICENSE'], 'check takes no files'],
+    [['--force'], '--force applies only to add'],
+    [['--year', '2026'], '--year applies only to add'],
+  ])('rejects check %j as a usage error', (argv, message) => {
+    const result = capture(['check', ...argv], temporaryRepository());
+
+    expect(result.code).toBe(exitCode.usage);
+    expect(result.stderr.startsWith(`repo-kit: ${message}\n`)).toBe(true);
+  });
+});

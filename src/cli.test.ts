@@ -35,5 +35,6 @@ describe('repo-kit', () => {
 
     expect(result.status).toBe(exitCode.success);
     expect(readText(root, 'LICENSE')).toContain(`Copyright (c) ${year} Ada\n`);
+    expect(repositoryKit(root, 'check').stdout).toBe('LICENSE: current\n');
   });
 });

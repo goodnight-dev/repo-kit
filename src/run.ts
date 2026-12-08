@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { add, type AddOptions } from './commands/add.ts';
+import { check } from './commands/check.ts';
 import { type Context, exitCode, type Output } from './context.ts';
 import { topLevel } from './git.ts';
 import { isTemplatePath } from './templates.ts';
@@ -17,6 +18,7 @@ and reports when they drift.
 Commands:
   add <file>...  Write each template named, and record it in
                  .repo-kit/manifest.json.
+  check          Report whether each recorded copy matches its template.
 
 Templates: .editorconfig, CODE_OF_CONDUCT.md, LICENSE
 
@@ -50,6 +52,7 @@ What the arguments ask for.
 */
 type Command =
   | { readonly kind: 'add'; readonly options: AddOptions }
+  | { readonly kind: 'check' }
   | { readonly kind: 'help' }
   | { readonly kind: 'invalid'; readonly message: string }
   | { readonly kind: 'none' }
@@ -97,7 +100,10 @@ export function run(
     output.stdout(`${packageJson.version}\n`);
     return exitCode.success;
   }
-  return add(command.options, contextOf(output, environment));
+  const context = contextOf(output, environment);
+  return command.kind === 'add'
+    ? add(command.options, context)
+    : check(context);
 }
 
 function addCommand(files: readonly string[], flags: Flags): Command {
@@ -127,6 +133,18 @@ function addCommand(files: readonly string[], flags: Flags): Command {
   };
 }
 
+function checkCommand(files: readonly string[], flags: Flags): Command {
+  if (files.length > 0) {
+    return invalid('check takes no files');
+  }
+  const flag = (['force', 'holder', 'year'] as const).find(
+    (name) => flags[name] !== undefined,
+  );
+  return flag === undefined
+    ? { kind: 'check' }
+    : invalid(`--${flag} applies only to add`);
+}
+
 function commandOf(positionals: readonly string[], flags: Flags): Command {
   if (flags.help === true) {
     return { kind: 'help' };
@@ -138,6 +156,9 @@ function commandOf(positionals: readonly string[], flags: Flags): Command {
   switch (name) {
     case 'add': {
       return addCommand(files, flags);
+    }
+    case 'check': {
+      return checkCommand(files, flags);
     }
     case undefined: {
       return { kind: 'none' };
