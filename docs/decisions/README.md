@@ -51,3 +51,4 @@ fine.
 | [0001](0001-copies-and-a-manifest.md)       | Copy files into each repository and record them in a manifest | accepted |
 | [0002](0002-update-unchanged-files-only.md) | Update only the files a repository has not changed            | accepted |
 | [0003](0003-templates-as-plain-files.md)    | Keep templates as plain files of their own type               | accepted |
+| [0004](0004-node-built-ins-only.md)         | No runtime dependencies: only Node's built-ins                | accepted |
