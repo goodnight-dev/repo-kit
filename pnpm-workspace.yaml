@@ -4,6 +4,9 @@
 # The version of every development dependency, with the reason for any that is
 # held back. package.json refers to these entries with `catalog:`.
 catalog:
+  '@commitlint/cli': 21.3.0
+  '@commitlint/config-conventional': 21.3.0
+  '@commitlint/types': 21.3.0
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/js': 10.0.1
   '@eslint/json': 2.1.2
@@ -21,6 +24,7 @@ catalog:
   eslint-plugin-unicorn: 80.0.0
   # ESLint loads eslint.config.ts through jiti.
   jiti: 2.7.0
+  lefthook: 2.3.1
   prettier: 3.10.2
   tsdown: 0.23.8
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7 waits
@@ -43,6 +47,12 @@ saveExact: true
 # loosen them.
 strictDepBuilds: true
 blockExoticSubdeps: true
+
+# Dependency build scripts, each reviewed. lefthook's postinstall would install
+# the git hooks behind the scenes; the `prepare` script does that in the open
+# instead.
+allowBuilds:
+  lefthook: false
 
 # pnpm never links the agent skills that dependencies ship. It would link them
 # into folders such as .claude/skills, which belong to the agents' own tools.

@@ -36,11 +36,15 @@
     "format:write": "prettier --write .",
     "lint": "eslint --max-warnings 0 .",
     "lint:fix": "eslint --max-warnings 0 --fix .",
+    "prepare": "lefthook install",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc"
   },
   "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@commitlint/types": "catalog:",
     "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
     "@eslint/js": "catalog:",
     "@eslint/json": "catalog:",
@@ -55,6 +59,7 @@
     "eslint-plugin-regexp": "catalog:",
     "eslint-plugin-unicorn": "catalog:",
     "jiti": "catalog:",
+    "lefthook": "catalog:",
     "prettier": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

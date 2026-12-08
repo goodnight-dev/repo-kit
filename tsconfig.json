@@ -51,6 +51,7 @@
   // folders, which can hold whole copies of the repository.
   "include": [
     "src",
+    "commitlint.config.ts",
     "eslint.config.ts",
     "prettier.config.ts",
     "tsdown.config.ts",

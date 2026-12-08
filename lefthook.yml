@@ -1,0 +1,39 @@
+# Git hooks, managed by lefthook (https://lefthook.dev). The `prepare` script
+# installs them on `pnpm install`.
+
+# Standard glob semantics: `**/*.ts` matches TypeScript files at any depth, the
+# repository root included.
+glob_matcher: doublestar
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
+
+pre-commit:
+  # One job at a time, in order, stopping at the first failure. Both jobs fix
+  # the staged files and stage the result, so side by side one could overwrite
+  # the other's edits. ESLint runs first and Prettier last, so the committed
+  # layout is always Prettier's.
+  piped: true
+  # pnpm writes the lockfile; neither job should rewrite or re-stage it.
+  exclude:
+    - pnpm-lock.yaml
+  jobs:
+    - name: lint
+      glob: '**/*.{json,md,ts,yaml}'
+      run:
+        pnpm exec eslint --max-warnings 0 --no-warn-ignored --fix {staged_files}
+      stage_fixed: true
+    - name: format
+      glob: '**/*.{json,md,ts,yaml,yml}'
+      run: pnpm exec prettier --write {staged_files}
+      stage_fixed: true
+
+pre-push:
+  jobs:
+    # The pre-commit jobs see only the staged files, and ESLint reports no type
+    # errors, so a commit can break a file it never touched. The full check runs
+    # before anything is pushed.
+    - name: check
+      run: pnpm check
