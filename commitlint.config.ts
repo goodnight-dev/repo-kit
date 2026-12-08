@@ -19,9 +19,22 @@ function isDependabotCommit(message: string): boolean {
   );
 }
 
+/**
+The release workflow writes the commit of the version pull request, which
+releases the changes of several issues and so names none. Only this exact
+message is exempt: `commit-message` in .github/workflows/release.yml.
+*/
+const releaseCommitMessage = `chore(release): version the package
+
+Gathered by the release workflow from the pending changesets.`;
+
+function isReleaseCommit(message: string): boolean {
+  return message.trim() === releaseCommitMessage;
+}
+
 const config: UserConfig = {
   extends: ['@commitlint/config-conventional'],
-  ignores: [isDependabotCommit],
+  ignores: [isDependabotCommit, isReleaseCommit],
   rules: {
     // config-conventional only warns about these, and a warning still lets the
     // commit through.
