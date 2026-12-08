@@ -27,7 +27,8 @@
     "repo-kit": "dist/cli.mjs"
   },
   "files": [
-    "dist"
+    "dist",
+    "templates"
   ],
   "scripts": {
     "build": "tsdown",
