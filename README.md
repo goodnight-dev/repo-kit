@@ -25,6 +25,14 @@ pnpm check    # format check, lint, type check, tests, and build
 
 `pnpm check` runs the same checks as CI.
 
+## Contributing
+
+Work starts from an issue and reaches `main` through a pull request.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the workflow, the commit
+conventions, and the checks. Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md), and security problems are
+reported privately, as [SECURITY.md](SECURITY.md) describes.
+
 ## License
 
 [MIT](LICENSE)
