@@ -18,17 +18,15 @@ feature code:
 
 ## M1: the first commands
 
-- Templates for the community files: the license, the code of conduct,
-  the contributing guide, the security policy, CODEOWNERS, the issue
-  forms, the pull request template, the EditorConfig, and
-  `.gitattributes`.
-- `init`, for a new or an existing repository and its stacks;
-  `add <file>`; and `check`, which reports each file as current,
-  behind its template, different with a recorded reason, or different
-  without one.
-- repo-kit applies its own templates to itself, and CI runs `check` on
-  it.
-- 0.1.0, published to npm.
+- `add` and `check`, the manifest, and the first templates: the
+  license, the code of conduct, and the EditorConfig. repo-kit records
+  its own copies, and `pnpm check` checks them (#13);
+- templates for CODEOWNERS, the issue forms, and the pull request
+  template (#14);
+- templates for the contributing guide and the security policy (#15);
+- `init`, for a new or an existing repository and its stacks, with the
+  `.gitattributes` template (#16); and
+- 0.1.0, published to npm (#17).
 
 ## M2: existing repositories
 
