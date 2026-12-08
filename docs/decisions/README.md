@@ -53,3 +53,4 @@ fine.
 | [0003](0003-templates-as-plain-files.md)    | Keep templates as plain files of their own type               | accepted |
 | [0004](0004-node-built-ins-only.md)         | No runtime dependencies: only Node's built-ins                | accepted |
 | [0005](0005-changesets-for-versions.md)     | Versions and changelogs from Changesets, not commits          | accepted |
+| [0006](0006-issues-and-merge-commits.md)    | Work starts from an issue and lands with a merge commit       | accepted |
