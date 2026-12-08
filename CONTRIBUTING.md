@@ -15,7 +15,7 @@ and pnpm switches to it on its own.
 
 ```sh
 pnpm install  # dependencies, and the git hooks
-pnpm check    # format check, lint, type check, tests, and build
+pnpm check    # format, lint, typecheck, test, build, check:package
 ```
 
 `pnpm check` runs the same checks as CI. The git hooks, which lefthook
@@ -27,11 +27,15 @@ installs through the `prepare` script, run on every commit and push:
 - **pre-push:** `pnpm check` runs in full, since a change can break a
   file it never touched.
 
-Other scripts: `pnpm test:watch` reruns the tests as files change,
+The build writes the bin to `dist/cli.mjs` and checks `package.json`
+against it with publint. The last step, `pnpm check:package`, lists
+the files the package would publish and fails on any file but the bin,
+`README.md`, `LICENSE`, and `package.json`.
+
+Other scripts: `pnpm test:watch` reruns the tests as files change, and
 `pnpm lint:fix` and `pnpm format:write` apply the fixes the checks
-would ask for, and `pnpm build` writes the bin to `dist/cli.mjs`. Node
-runs the sources directly, so `node src/cli.ts --help` tries a change
-without a build.
+would ask for. Node runs the sources directly, so
+`node src/cli.ts --help` tries a change without a build.
 
 Every dependency version lives in the catalog in
 `pnpm-workspace.yaml`, and `package.json` refers to it with

@@ -31,7 +31,8 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "check": "pnpm run format && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
+    "check": "pnpm run format && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run check:package",
+    "check:package": "node scripts/check-package.ts",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "lint": "eslint --max-warnings 0 .",
@@ -62,6 +63,7 @@
     "jiti": "catalog:",
     "lefthook": "catalog:",
     "prettier": "catalog:",
+    "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
@@ -71,5 +73,8 @@
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
