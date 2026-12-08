@@ -137,11 +137,6 @@ const config: Config[] = defineConfig(
       complexity: ['error', { max: 10, variant: 'classic' }],
       'default-case-last': 'error',
       eqeqeq: ['error', 'always'],
-      'logical-assignment-operators': [
-        'error',
-        'always',
-        { enforceForIfStatements: true },
-      ],
       'no-await-in-loop': 'error',
       'no-caller': 'error',
       'no-console': 'error',
@@ -196,6 +191,16 @@ const config: Config[] = defineConfig(
       'regexp/no-useless-flag': 'error',
       'regexp/optimal-lookaround-quantifier': 'error',
 
+      // unicorn's recommended preset swaps core logical-assignment-operators
+      // for this rule, which wraps it and takes the same options. The core
+      // rule stays off, or each violation is reported twice. With these
+      // options, `if` statements that a logical assignment could replace are
+      // reported too.
+      'unicorn/logical-assignment-operators': [
+        'error',
+        'always',
+        { enforceForIfStatements: true },
+      ],
       // Numbers of four digits or more are grouped by thousands: 1_000.
       'unicorn/numeric-separators-style': [
         'error',
