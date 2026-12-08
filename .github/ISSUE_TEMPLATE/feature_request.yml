@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose something new for repo-kit to do.
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who needs this, and what can't they do with repo-kit today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description:
+        What repo-kit should do, such as a new command or option, and what it
+        writes and prints.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: The checks that show the work is finished.
+      placeholder: |
+        - [ ] `repo-kit check` lists every copy that differs from its template.
+        - [ ] It exits with 1 when a copy differs without a recorded reason.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve the problem, and why this one is better.

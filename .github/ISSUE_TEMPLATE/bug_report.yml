@@ -1,0 +1,50 @@
+name: Bug report
+description: Report something repo-kit does wrong, or fails to do.
+labels: ['bug']
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include any error message repo-kit printed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description:
+        The commands you ran, and the state of the repository you ran them in.
+      placeholder: |
+        1. In a new git repository, run `repo-kit ...`.
+        2. Run `repo-kit ...` again.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `repo-kit --version`.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description:
+        The Node.js version (`node --version`) and the operating system.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description:
+        What repo-kit printed. It is shown as code, so it needs no backticks.
+      render: text
