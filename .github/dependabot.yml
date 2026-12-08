@@ -1,0 +1,60 @@
+# Dependabot version updates: weekly pull requests that move dependencies to
+# newer releases. Security updates, which follow advisories, are turned on in
+# the repository settings.
+# https://docs.github.com/code-security/dependabot/dependabot-version-updates
+#
+# `prefix: chore` with `include: scope` gives titles such as
+# `chore(deps-dev): bump ...`, which commitlint accepts.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # New releases wait three days, the same window as minimumReleaseAge in
+    # pnpm-workspace.yaml. If an update ever arrives early, CI's frozen install
+    # still rejects any lockfile entry younger than three days.
+    #
+    # Security updates skip both waits, so CI fails on a fix released less
+    # than three days ago until the fix is old enough.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # Minor and patch releases share one pull request. Each major gets its
+    # own, so every breaking change is reviewed alone.
+    groups:
+      npm-minor-patch:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # The types follow the oldest Node.js release the package supports.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # TypeScript 7 waits until typescript-eslint supports it; see the catalog
+      # in pnpm-workspace.yaml.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # The same three days as npm, set rather than left to the default.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    # As for npm: minor and patch releases together, each major alone.
+    groups:
+      github-actions-minor-patch:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: ['minor', 'patch']
