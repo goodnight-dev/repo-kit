@@ -15,7 +15,8 @@ and pnpm switches to it on its own.
 
 ```sh
 pnpm install  # dependencies, and the git hooks
-pnpm check    # format, lint, typecheck, test, build, check:package
+pnpm check    # format, lint, typecheck, test, build, check:package,
+              # check:copies
 ```
 
 `pnpm check` runs the same checks as CI. The git hooks, which lefthook
@@ -28,9 +29,11 @@ installs through the `prepare` script, run on every commit and push:
   file it never touched.
 
 The build writes the bin to `dist/cli.mjs` and checks `package.json`
-against it with publint. The last step, `pnpm check:package`, lists
-the files the package would publish and fails on any file but the bin,
-`README.md`, `LICENSE`, and `package.json`.
+against it with publint. `pnpm check:package` lists the files the
+package would publish and fails on any file but the bin, the
+templates, `README.md`, `LICENSE`, and `package.json`. The last step,
+`pnpm check:copies`, runs the built `repo-kit check` on this
+repository, which records its own copies of the templates.
 
 Other scripts: `pnpm test:watch` reruns the tests as files change, and
 `pnpm lint:fix` and `pnpm format:write` apply the fixes the checks
@@ -153,6 +156,26 @@ lines of a block comment:
 /* eslint-disable-next-line complexity -- One pass over the manifest
    reads each file once; split up, it would read them twice. */
 ```
+
+## Templates
+
+The templates live in `templates/`, each at the path its copy is
+written to, and ship in the package. Each one is a valid file of its
+own type, so the checks above cover the templates too. A value that
+differs between repositories is a placeholder, its name between
+braces, such as `{holder}` in the license, as
+[ADR 0009](docs/decisions/0009-placeholder-spelling.md) records. A
+value never sits in text that a formatter rewraps, and a test renders
+each template with the shortest and the longest values and runs
+Prettier on the result.
+
+This repository applies the templates to itself. After a change to a
+template, `node src/cli.ts add <file>` brings this repository's copy
+in step; commit the copy and `.repo-kit/manifest.json` with the
+template, since `pnpm check:copies` fails until they match. A new
+template also goes in `templatePaths` in `src/templates.ts`, in the
+usage text in `src/run.ts`, and in the published files in
+`scripts/check-package.ts`.
 
 ## Releases
 

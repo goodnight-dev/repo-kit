@@ -1,0 +1,227 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { blobId } from '../blob.ts';
+import { exitCode } from '../context.ts';
+import {
+  emptyManifest,
+  manifestPath,
+  readManifest,
+  writeManifest,
+} from '../manifest.ts';
+import { render, type Values } from '../placeholders.ts';
+import { readTemplate } from '../templates.ts';
+import {
+  capture,
+  git,
+  readText,
+  temporaryRepository,
+  testYear,
+  writeText,
+} from '../testing.ts';
+
+const holder = 'Ada Lovelace';
+
+const licenseFile = 'LICENSE';
+
+/**
+The values the tests' repositories give: git's user.name, and the year.
+*/
+const testValues: Values = { holder, year: testYear };
+
+/**
+The license, as the template renders it with a repository's values.
+*/
+function license(values: Values = testValues): string {
+  return render(readTemplate(licenseFile), values);
+}
+
+/**
+A repository whose git configuration names the tests' holder.
+*/
+function repository(): string {
+  const root = temporaryRepository();
+  git(root, 'config', 'user.name', holder);
+  return root;
+}
+
+describe('repo-kit add', () => {
+  it('writes the license with the year and git user.name, and records it', () => {
+    const root = repository();
+
+    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: 'Wrote LICENSE.\n',
+    });
+    expect(readText(root, 'LICENSE')).toContain(
+      `Copyright (c) ${testYear} ${holder}\n`,
+    );
+    expect(readManifest(root)).toStrictEqual({
+      kind: 'read',
+      manifest: {
+        files: {
+          [licenseFile]: {
+            blob: git(root, 'hash-object', licenseFile).trim(),
+            template: licenseFile,
+          },
+        },
+        stacks: [],
+        values: { holder, year: testYear },
+      },
+    });
+  });
+
+  it('writes several templates at once, each once', () => {
+    const root = repository();
+    const result = capture(
+      ['add', 'LICENSE', '.editorconfig', 'LICENSE', 'CODE_OF_CONDUCT.md'],
+      root,
+    );
+
+    expect(result.stdout).toBe(
+      'Wrote LICENSE.\nWrote .editorconfig.\nWrote CODE_OF_CONDUCT.md.\n',
+    );
+    expect(readText(root, '.editorconfig')).toBe(readTemplate('.editorconfig'));
+  });
+
+  it('records a file that already matches its template', () => {
+    const root = repository();
+    writeText(root, 'LICENSE', license());
+
+    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: 'Recorded LICENSE, which already matches its template.\n',
+    });
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'files', 'LICENSE', 'blob'],
+      blobId(license()),
+    );
+  });
+
+  it('replaces an unedited copy of an earlier version of the template', () => {
+    const root = repository();
+    const earlier = 'The license, as an earlier release wrote it.\n';
+    writeText(root, 'LICENSE', earlier);
+    writeManifest(root, {
+      ...emptyManifest,
+      files: {
+        [licenseFile]: { blob: blobId(earlier), template: licenseFile },
+      },
+    });
+
+    expect(capture(['add', 'LICENSE'], root).stdout).toBe(
+      'Replaced LICENSE, an unedited copy of an earlier version of its template.\n',
+    );
+    expect(readText(root, 'LICENSE')).toBe(license());
+  });
+
+  it.each([
+    ['a file it did not write', 'already exists and differs from its template'],
+    ['an edited copy', 'has been edited since repo-kit wrote it'],
+  ])('refuses to replace %s, and writes nothing', (_kind, state) => {
+    const root = repository();
+    const edited = 'A license of the repository’s own.\n';
+    writeText(root, 'LICENSE', edited);
+    if (state.startsWith('has been edited')) {
+      writeManifest(root, {
+        ...emptyManifest,
+        files: {
+          [licenseFile]: { blob: blobId(license()), template: licenseFile },
+        },
+      });
+    }
+    const manifest = readManifest(root);
+
+    expect(capture(['add', '.editorconfig', 'LICENSE'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: `repo-kit: LICENSE ${state}. Pass --force to replace it.\n`,
+      stdout: '',
+    });
+    expect(readText(root, 'LICENSE')).toBe(edited);
+    expect(readManifest(root)).toStrictEqual(manifest);
+    expect(() => readText(root, '.editorconfig')).toThrow('ENOENT');
+  });
+
+  it('replaces any file with --force', () => {
+    const root = repository();
+    writeText(root, 'LICENSE', 'A license of the repository’s own.\n');
+
+    expect(capture(['add', '--force', 'LICENSE'], root).stdout).toBe(
+      'Replaced LICENSE, which differed from its template.\n',
+    );
+    expect(readText(root, 'LICENSE')).toBe(license());
+  });
+
+  it('refuses without a copyright holder, and names the flag', () => {
+    const root = temporaryRepository();
+
+    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the copyright holder. Pass --holder <name>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+  });
+
+  it('takes values from flags first, and records them', () => {
+    const root = repository();
+    const values = { holder: 'Grace Hopper', year: '1952' };
+
+    expect(
+      capture(
+        ['add', 'LICENSE', '--holder', values.holder, '--year', values.year],
+        root,
+      ).code,
+    ).toBe(exitCode.success);
+    expect(readText(root, 'LICENSE')).toBe(license(values));
+    expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
+  });
+
+  it('takes recorded values before what it detects', () => {
+    const root = repository();
+    const values = { holder: 'Grace Hopper', year: '1952' };
+    writeManifest(root, { ...emptyManifest, values });
+    capture(['add', 'LICENSE'], root);
+
+    expect(readText(root, 'LICENSE')).toBe(license(values));
+  });
+
+  it('writes at the root of the repository it runs in', () => {
+    const root = repository();
+    const folder = path.join(root, 'docs');
+    mkdirSync(folder);
+
+    expect(capture(['add', 'LICENSE'], folder).code).toBe(exitCode.success);
+    expect(readText(root, 'LICENSE')).toBe(license());
+  });
+
+  it('refuses to work with a manifest it cannot read', () => {
+    const root = repository();
+    writeManifest(root, emptyManifest);
+    writeText(root, manifestPath, '{}\n');
+
+    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: `repo-kit: ${manifestPath} needs "version": 1.\n`,
+      stdout: '',
+    });
+  });
+
+  it.each([
+    [[], 'add needs the path of a template'],
+    [['README.md'], 'no template is written to "README.md"'],
+    [['LICENSE', '--year', '26'], '--year needs four digits, not "26"'],
+    [['LICENSE', '--holder', ' '], '--holder needs a name'],
+  ])('rejects add %j as a usage error', (argv, message) => {
+    const result = capture(['add', ...argv], repository());
+
+    expect(result.code).toBe(exitCode.usage);
+    const expected = `repo-kit: ${message}\n`;
+
+    expect(result.stderr.slice(0, expected.length)).toBe(expected);
+  });
+});

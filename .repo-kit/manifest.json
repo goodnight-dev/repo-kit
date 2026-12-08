@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "values": {
+    "holder": "Ian Goodnight",
+    "year": "2026"
+  },
+  "stacks": [],
+  "files": {
+    ".editorconfig": {
+      "template": ".editorconfig",
+      "blob": "c25d31ab8b213112e805fcc160fe64d77fb8cc44"
+    },
+    "CODE_OF_CONDUCT.md": {
+      "template": "CODE_OF_CONDUCT.md",
+      "blob": "664b0f9344d2ea06f433057e6e4c69b5eea3163e"
+    },
+    "LICENSE": {
+      "template": "LICENSE",
+      "blob": "1b0b656a889e9d912fe6588c3b878a4800a2e0a8"
+    }
+  }
+}

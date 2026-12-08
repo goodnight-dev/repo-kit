@@ -1,11 +1,19 @@
 import { execFileSync } from 'node:child_process';
 
 /**
-The files the published package holds: the bin that tsdown builds, and the
-files npm always includes. A packed file outside this list fails the check, and
-so does a file missing from the package.
+The files the published package holds: the bin that tsdown builds, the
+templates it writes, and the files npm always includes. A packed file outside
+this list fails the check, and so does a file missing from the package.
 */
-const publishedFiles = ['LICENSE', 'README.md', 'dist/cli.mjs', 'package.json'];
+const publishedFiles = [
+  'LICENSE',
+  'README.md',
+  'dist/cli.mjs',
+  'package.json',
+  'templates/.editorconfig',
+  'templates/CODE_OF_CONDUCT.md',
+  'templates/LICENSE',
+];
 
 /**
 The part of the result of `pnpm pack --json` that the check reads.

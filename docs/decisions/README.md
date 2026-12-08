@@ -55,3 +55,5 @@ fine.
 | [0005](0005-changesets-for-versions.md)     | Versions and changelogs from Changesets, not commits          | accepted |
 | [0006](0006-issues-and-merge-commits.md)    | Work starts from an issue and lands with a merge commit       | accepted |
 | [0007](0007-trusted-publishing.md)          | Publish only from CI, through npm trusted publishing          | accepted |
+| [0008](0008-manifest-format.md)             | Record each copy in `.repo-kit/manifest.json`, by git blob id | accepted |
+| [0009](0009-placeholder-spelling.md)        | Spell a placeholder as `{name}`, outside rewrapped text       | accepted |

@@ -1,0 +1,18 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+max_line_length = 80
+trim_trailing_whitespace = true
+
+# Markdown wraps at 70 columns, as Prettier formats it.
+[*.md]
+max_line_length = 70
+
+# GitHub shows every line break in a pull request description.
+[.github/PULL_REQUEST_TEMPLATE.md]
+max_line_length = off

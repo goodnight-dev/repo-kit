@@ -48,7 +48,7 @@ const config: UserConfig = {
     'scope-enum': [
       RuleConfigSeverity.Error,
       'always',
-      ['adr', 'cli', 'deps', 'deps-dev', 'release'],
+      ['adr', 'cli', 'deps', 'deps-dev', 'manifest', 'release', 'templates'],
     ],
     // The reference is a trailer, spelled `refs: #<issue>` in lowercase.
     'trailer-exists': [RuleConfigSeverity.Error, 'always', 'refs: #'],

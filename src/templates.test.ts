@@ -1,0 +1,73 @@
+import path from 'node:path';
+import { format, getFileInfo, resolveConfig } from 'prettier';
+import { describe, expect, it } from 'vitest';
+
+import {
+  placeholderNames,
+  placeholders,
+  render,
+  type Values,
+} from './placeholders.ts';
+import { isTemplatePath, readTemplate, templatePaths } from './templates.ts';
+
+/**
+The repository's root, where Prettier finds this repository's config.
+*/
+const root = path.join(import.meta.dirname, '..');
+
+/**
+A value longer than any line a formatter wraps at.
+*/
+const longValue = 100;
+
+/**
+The values at both ends of the lengths a repository can hold: a single
+character, and longer than any line. The year always has four digits.
+*/
+const samples: readonly Values[] = [
+  { holder: 'A', year: '2026' },
+  { holder: 'A'.repeat(longValue), year: '2026' },
+];
+
+/**
+The templates that Prettier formats: those it has a parser for, by the path
+of the copy.
+*/
+const parsed = await Promise.all(
+  templatePaths.map(async (templatePath) => {
+    const { inferredParser } = await getFileInfo(path.join(root, templatePath));
+    return inferredParser === null ? [] : [templatePath];
+  }),
+);
+const formatted = parsed.flat();
+
+describe('templates', () => {
+  it.each(templatePaths)('%s uses only known placeholders', (templatePath) => {
+    const unknown = placeholderNames(readTemplate(templatePath)).filter(
+      (name) => placeholders[name] === undefined,
+    );
+
+    expect(unknown).toStrictEqual([]);
+  });
+
+  it('recognizes the path of each template, and no other', () => {
+    expect(templatePaths.every((file) => isTemplatePath(file))).toBe(true);
+    expect(isTemplatePath('README.md')).toBe(false);
+  });
+
+  it('formats at least one template with Prettier', () => {
+    expect(formatted).toContain('CODE_OF_CONDUCT.md');
+  });
+
+  // A copy that the repository's formatter rewrites would read as edited, so
+  // every value sits where its length cannot change the layout.
+  describe.each(formatted)('%s, rendered', (templatePath) => {
+    it.each(samples)('is left as it is by Prettier', async (values) => {
+      const file = path.join(root, templatePath);
+      const text = render(readTemplate(templatePath), values);
+      const options = await resolveConfig(file);
+
+      expect(await format(text, { ...options, filepath: file })).toBe(text);
+    });
+  });
+});
