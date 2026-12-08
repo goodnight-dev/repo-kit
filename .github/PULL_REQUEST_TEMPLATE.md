@@ -13,6 +13,7 @@ Closes #
 ## Checklist
 
 - [ ] New or changed behavior has tests.
+- [ ] A change to the published package has a changeset.
 - [ ] A rule the change breaks is broken at one site, with the reason in the override.
 - [ ] The README, CONTRIBUTING, and decision records match the change.
 
