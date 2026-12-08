@@ -304,6 +304,11 @@ const config: Config[] = defineConfig(
     },
   },
   {
+    // A changeset opens with YAML front matter that names the version bump.
+    files: ['.changeset/*.md'],
+    languageOptions: { frontmatter: 'yaml' },
+  },
+  {
     // Formatting belongs to Prettier, so turn off every rule it covers.
     extends: [prettier],
     files: ['**/*.ts'],

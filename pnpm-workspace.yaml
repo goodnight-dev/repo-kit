@@ -4,6 +4,7 @@
 # The version of every development dependency, with the reason for any that is
 # held back. package.json refers to these entries with `catalog:`.
 catalog:
+  '@changesets/cli': 3.1.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@commitlint/types': 21.3.0
