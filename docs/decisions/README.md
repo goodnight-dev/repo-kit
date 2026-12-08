@@ -46,6 +46,7 @@ fine.
 
 ## Index
 
-| ADR                                   | Decision                                                      | Status   |
-| ------------------------------------- | ------------------------------------------------------------- | -------- |
-| [0001](0001-copies-and-a-manifest.md) | Copy files into each repository and record them in a manifest | accepted |
+| ADR                                         | Decision                                                      | Status   |
+| ------------------------------------------- | ------------------------------------------------------------- | -------- |
+| [0001](0001-copies-and-a-manifest.md)       | Copy files into each repository and record them in a manifest | accepted |
+| [0002](0002-update-unchanged-files-only.md) | Update only the files a repository has not changed            | accepted |
