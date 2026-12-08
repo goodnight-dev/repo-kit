@@ -49,5 +49,11 @@
   },
   // Listed one by one, so the type check never reaches the local working
   // folders, which can hold whole copies of the repository.
-  "include": ["src", "tsdown.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "eslint.config.ts",
+    "prettier.config.ts",
+    "tsdown.config.ts",
+    "vitest.config.ts"
+  ]
 }

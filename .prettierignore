@@ -1,0 +1,7 @@
+# Written by pnpm; reformatting it would only add churn.
+pnpm-lock.yaml
+
+# Local working folders (also git-ignored): agent files, notes, drafts.
+.claude/
+.planning/
+.tmp/

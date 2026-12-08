@@ -1,0 +1,319 @@
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import eslint from '@eslint/js';
+import json from '@eslint/json';
+import markdown from '@eslint/markdown';
+import vitest from '@vitest/eslint-plugin';
+import prettier from 'eslint-config-prettier';
+import packageJson from 'eslint-plugin-package-json';
+import perfectionist from 'eslint-plugin-perfectionist';
+import { configs as pnpm } from 'eslint-plugin-pnpm';
+import regexp from 'eslint-plugin-regexp';
+import unicorn from 'eslint-plugin-unicorn';
+import { type Config, defineConfig, includeIgnoreFile } from 'eslint/config';
+import path from 'node:path';
+import tseslint from 'typescript-eslint';
+
+// camelCase by default and PascalCase for types. A parameter may start with an
+// underscore when its position matters but its value does not. Names that need
+// quotes, such as the rule names in this file, follow what they name.
+const namingConvention = [
+  { format: ['camelCase'], selector: 'default' },
+  { format: ['PascalCase'], selector: 'typeLike' },
+  { format: ['camelCase', 'PascalCase'], selector: 'import' },
+  {
+    format: ['camelCase'],
+    leadingUnderscore: 'allow',
+    selector: 'parameter',
+  },
+  {
+    // An empty list skips the format check.
+    format: [],
+    modifiers: ['requiresQuotes'],
+    selector: ['objectLiteralMethod', 'objectLiteralProperty', 'typeProperty'],
+  },
+];
+
+const config: Config[] = defineConfig(
+  // Anything git ignores, ESLint ignores too: dependencies, build output, and
+  // the local working folders.
+  includeIgnoreFile(path.resolve(import.meta.dirname, '.gitignore')),
+  {
+    // A disable comment or inline config that no longer does anything fails
+    // the lint instead of lingering.
+    linterOptions: {
+      reportUnusedDisableDirectives: 'error',
+      reportUnusedInlineConfigs: 'error',
+    },
+  },
+  {
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+      unicorn.configs.recommended,
+      perfectionist.configs['recommended-natural'],
+      regexp.configs.recommended,
+      eslintComments.recommended,
+    ],
+    files: ['**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // A rule may be broken at one site, a line or a function, never a whole
+      // file, and the directive that breaks it says why after ` -- `.
+      '@eslint-community/eslint-comments/no-use': [
+        'error',
+        {
+          allow: [
+            'eslint-disable',
+            'eslint-disable-line',
+            'eslint-disable-next-line',
+            'eslint-enable',
+          ],
+        },
+      ],
+      '@eslint-community/eslint-comments/require-description': 'error',
+
+      // typescript-eslint rules that the strict and stylistic presets leave
+      // off.
+      '@typescript-eslint/consistent-return': 'error',
+      '@typescript-eslint/consistent-type-exports': 'error',
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/default-param-last': 'error',
+      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      '@typescript-eslint/method-signature-style': 'error',
+      '@typescript-eslint/naming-convention': ['error', ...namingConvention],
+      '@typescript-eslint/no-import-type-side-effects': 'error',
+      '@typescript-eslint/no-loop-func': 'error',
+      // A number gets a name: a const, or the key of an object literal. Only
+      // -1, 0, and 1 go without, since `.at(-1)` is the last element. Tests
+      // too: a sample value is named for what it stands for.
+      '@typescript-eslint/no-magic-numbers': [
+        'error',
+        { enforceConst: true, ignore: [-1, 0, 1] },
+      ],
+      '@typescript-eslint/no-shadow': 'error',
+      '@typescript-eslint/no-unnecessary-qualifier': 'error',
+      '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      '@typescript-eslint/no-useless-empty-export': 'error',
+      '@typescript-eslint/prefer-readonly': 'error',
+      // Parameters are read-only, checked deeply. Types a library infers for a
+      // callback's parameters are not ours to change.
+      '@typescript-eslint/prefer-readonly-parameter-types': [
+        'error',
+        { ignoreInferredTypes: true },
+      ],
+      '@typescript-eslint/promise-function-async': 'error',
+      '@typescript-eslint/require-array-sort-compare': 'error',
+      // Conditions are booleans: no truthiness of strings, numbers, or
+      // nullable objects, where `0`, `''`, and `undefined` collapse together.
+      '@typescript-eslint/strict-boolean-expressions': [
+        'error',
+        { allowNullableObject: false, allowNumber: false, allowString: false },
+      ],
+      '@typescript-eslint/strict-void-return': 'error',
+      // A switch over a union handles every member explicitly, so adding a
+      // member is a type error until each switch handles it.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        {
+          allowDefaultCaseForExhaustiveSwitch: false,
+          considerDefaultExhaustiveForUnions: false,
+          requireDefaultForNonUnion: true,
+        },
+      ],
+    },
+  },
+  {
+    // Core rules that eslint:recommended leaves off.
+    files: ['**/*.ts'],
+    rules: {
+      // A function with a cyclomatic complexity over 10 is split up. When
+      // performance needs it whole, its override says so.
+      complexity: ['error', { max: 10, variant: 'classic' }],
+      'default-case-last': 'error',
+      eqeqeq: ['error', 'always'],
+      'logical-assignment-operators': [
+        'error',
+        'always',
+        { enforceForIfStatements: true },
+      ],
+      'no-await-in-loop': 'error',
+      'no-caller': 'error',
+      'no-console': 'error',
+      'no-constructor-return': 'error',
+      'no-else-return': ['error', { allowElseIf: false }],
+      'no-extend-native': 'error',
+      'no-implicit-coercion': 'error',
+      'no-lonely-if': 'error',
+      'no-nested-ternary': 'error',
+      'no-new-wrappers': 'error',
+      'no-param-reassign': ['error', { props: true }],
+      'no-promise-executor-return': 'error',
+      'no-proto': 'error',
+      'no-return-assign': ['error', 'always'],
+      'no-self-compare': 'error',
+      'no-sequences': 'error',
+      'no-template-curly-in-string': 'error',
+      'no-unmodified-loop-condition': 'error',
+      'no-unneeded-ternary': ['error', { defaultAssignment: false }],
+      'no-unreachable-loop': 'error',
+      'no-useless-computed-key': 'error',
+      'no-useless-concat': 'error',
+      'no-useless-rename': 'error',
+      'no-useless-return': 'error',
+      // Work-in-progress markers keep the lint red until they are resolved.
+      'no-warning-comments': [
+        'error',
+        { location: 'anywhere', terms: ['todo', 'fixme'] },
+      ],
+      'object-shorthand': 'error',
+      'prefer-exponentiation-operator': 'error',
+      'prefer-object-has-own': 'error',
+      'prefer-object-spread': 'error',
+      'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
+      'prefer-template': 'error',
+      radix: 'error',
+      // Every regular expression uses the `v` flag: Unicode code points and
+      // the stricter syntax of ES2024.
+      'require-unicode-regexp': ['error', { requireFlag: 'v' }],
+      'symbol-description': 'error',
+    },
+  },
+  {
+    files: ['**/*.ts'],
+    rules: {
+      // eslint-plugin-regexp's recommended preset ships these as warnings.
+      // Here they are errors, like every other rule.
+      'regexp/confusing-quantifier': 'error',
+      'regexp/no-empty-alternative': 'error',
+      'regexp/no-lazy-ends': 'error',
+      'regexp/no-potentially-useless-backreference': 'error',
+      'regexp/no-useless-flag': 'error',
+      'regexp/optimal-lookaround-quantifier': 'error',
+
+      // Numbers of four digits or more are grouped by thousands: 1_000.
+      'unicorn/numeric-separators-style': [
+        'error',
+        { number: { groupLength: 3, minimumDigits: 4 } },
+      ],
+    },
+  },
+  {
+    // Vitest's recommended rules, plus rules that keep a focused or skipped
+    // test from passing CI unnoticed.
+    extends: [vitest.configs.recommended],
+    files: ['**/*.test.ts'],
+    rules: {
+      'vitest/consistent-test-it': [
+        'error',
+        { fn: 'it', withinDescribe: 'it' },
+      ],
+      // A test has to assert something. TypeScript checks the tests, so
+      // expectTypeOf() asserts too.
+      'vitest/expect-expect': [
+        'error',
+        { assertFunctionNames: ['assert', 'expect', 'expectTypeOf'] },
+      ],
+      'vitest/no-disabled-tests': 'error',
+      'vitest/no-focused-tests': 'error',
+    },
+  },
+  {
+    extends: [json.configs.recommended, unicorn.configs['recommended-json']],
+    files: ['**/*.json'],
+    // package.json gets its own rules below.
+    ignores: ['**/package.json'],
+    language: 'json/json',
+  },
+  {
+    // tsconfig.json allows comments.
+    files: ['**/tsconfig.json'],
+    language: 'json/jsonc',
+  },
+  packageJson.configs.recommended,
+  packageJson.configs.stylistic,
+  {
+    files: ['**/package.json'],
+    rules: {
+      // The published package has no runtime dependencies: everything it
+      // needs comes with Node.
+      'package-json/restrict-top-level-properties': [
+        'error',
+        {
+          ban: [
+            'bundleDependencies',
+            'bundledDependencies',
+            'dependencies',
+            'optionalDependencies',
+            'peerDependencies',
+          ],
+        },
+      ],
+    },
+  },
+  // Every dependency comes from the pnpm catalog, and the catalog has no
+  // unused or duplicate entries.
+  pnpm.json,
+  pnpm.yaml,
+  {
+    files: ['pnpm-workspace.yaml'],
+    rules: {
+      // The supply-chain settings keep their values. Loosening one fails the
+      // lint, so it takes a change here too, where review sees it.
+      'pnpm/yaml-enforce-settings': [
+        'error',
+        {
+          autofix: false,
+          settings: {
+            blockExoticSubdeps: true,
+            minimumReleaseAge: 4_320,
+            minimumReleaseAgeExclude: ['@goodnight-dev/*'],
+            minimumReleaseAgeIgnoreMissingTime: false,
+            minimumReleaseAgeStrict: true,
+            skills: { dirs: [] },
+            strictDepBuilds: true,
+            trustPolicy: 'no-downgrade',
+          },
+        },
+      ],
+    },
+  },
+  {
+    extends: [
+      markdown.configs.recommended,
+      unicorn.configs['recommended-markdown'],
+    ],
+    files: ['**/*.md'],
+    language: 'markdown/gfm',
+    rules: {
+      // GitHub looks for its community files by these uppercase names.
+      'unicorn/filename-case': [
+        'error',
+        {
+          case: 'kebabCase',
+          ignore: [
+            /^(?:CHANGELOG|CODE_OF_CONDUCT|CONTRIBUTING|PULL_REQUEST_TEMPLATE|README|SECURITY)\.md$/v,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Formatting belongs to Prettier, so turn off every rule it covers.
+    extends: [prettier],
+    files: ['**/*.ts'],
+    rules: {
+      // eslint-config-prettier turns `curly` off, but its `all` form never
+      // conflicts with Prettier: braces on every block keep a one-line `if`
+      // from growing a second statement outside its body.
+      curly: ['error', 'all'],
+    },
+  },
+);
+
+export default config;

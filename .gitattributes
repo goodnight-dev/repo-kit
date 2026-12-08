@@ -1,0 +1,5 @@
+# Normalize line endings to LF for every text file.
+* text=auto eol=lf
+
+# Generated files: collapsed in GitHub diffs and left out of language stats.
+pnpm-lock.yaml linguist-generated=true
