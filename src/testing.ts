@@ -4,6 +4,46 @@ import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { onTestFinished, vi } from 'vitest';
 
+import type { Output } from './context.ts';
+
+import { run } from './run.ts';
+
+/**
+What a run of the command wrote, and its exit code.
+*/
+export interface Result {
+  readonly code: number;
+  readonly stderr: string;
+  readonly stdout: string;
+}
+
+/**
+The year the tests run the command in, so that what it writes does not depend
+on the clock.
+*/
+export const testYear = '2026';
+
+/**
+Runs the command in a directory and collects what it writes.
+*/
+export function capture(
+  argv: readonly string[],
+  directory: string = process.cwd(),
+): Result {
+  let stderr = '';
+  let stdout = '';
+  const output: Output = {
+    stderr: (text) => {
+      stderr += text;
+    },
+    stdout: (text) => {
+      stdout += text;
+    },
+  };
+  const code = run(argv, output, { directory, year: testYear });
+  return { code, stderr, stdout };
+}
+
 /**
 Runs git in a directory and returns what it prints. A failure throws, with
 git's message.

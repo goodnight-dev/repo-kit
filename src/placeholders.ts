@@ -1,3 +1,7 @@
+import type { Context } from './context.ts';
+
+import { username } from './git.ts';
+
 /**
 A value that differs between repositories, which a template leaves as a
 placeholder: its name between braces, such as `{holder}`.
@@ -7,6 +11,10 @@ export interface Placeholder {
   What the value is, for a message that asks for it.
   */
   readonly description: string;
+  /**
+  Finds the value when neither a flag nor the manifest gives it.
+  */
+  readonly detect: (context: Context) => string | undefined;
   /**
   The flag that gives the value, with a word for its argument.
   */
@@ -24,10 +32,12 @@ The placeholders, by name. A template uses no other names.
 export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
   holder: {
     description: 'the copyright holder',
+    detect: (context) => username(context.root),
     flag: '--holder <name>',
   },
   year: {
     description: 'the year',
+    detect: (context) => context.year,
     flag: '--year <year>',
   },
 };

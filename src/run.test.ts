@@ -1,31 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import packageJson from '../package.json' with { type: 'json' };
-import { exitCode, type Output, run, usage } from './run.ts';
-
-interface Result {
-  readonly code: number;
-  readonly stderr: string;
-  readonly stdout: string;
-}
-
-/**
-Runs the command and collects what it writes.
-*/
-function capture(argv: readonly string[]): Result {
-  let stderr = '';
-  let stdout = '';
-  const output: Output = {
-    stderr: (text) => {
-      stderr += text;
-    },
-    stdout: (text) => {
-      stdout += text;
-    },
-  };
-  const code = run(argv, output);
-  return { code, stderr, stdout };
-}
+import { exitCode } from './context.ts';
+import { usage } from './run.ts';
+import { templatePaths } from './templates.ts';
+import { capture } from './testing.ts';
 
 describe('run', () => {
   it('prints the version', () => {
@@ -44,6 +23,10 @@ describe('run', () => {
     });
   });
 
+  it('names every template in the usage', () => {
+    expect(usage).toContain(`Templates: ${templatePaths.join(', ')}\n`);
+  });
+
   it('prints the usage as an error without a command', () => {
     expect(capture([])).toStrictEqual({
       code: exitCode.usage,
@@ -53,10 +36,10 @@ describe('run', () => {
   });
 
   it('rejects an unknown option', () => {
-    const result = capture(['--force']);
+    const result = capture(['--fast']);
 
     expect(result.code).toBe(exitCode.usage);
-    expect(result.stderr).toMatch(/^repo-kit: Unknown option '--force'/v);
+    expect(result.stderr).toMatch(/^repo-kit: Unknown option '--fast'/v);
     expect(result.stdout).toBe('');
   });
 

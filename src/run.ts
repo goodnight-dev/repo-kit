@@ -1,76 +1,167 @@
 import { parseArgs } from 'node:util';
 
 import packageJson from '../package.json' with { type: 'json' };
-
-/**
-Where the command writes: results to standard output, problems to standard
-error.
-*/
-export interface Output {
-  readonly stderr: (text: string) => void;
-  readonly stdout: (text: string) => void;
-}
-
-/**
-The exit codes of the command.
-*/
-export const exitCode = {
-  /**
-  The command did what was asked.
-  */
-  success: 0,
-  /**
-  The arguments were wrong. The usage follows on standard error.
-  */
-  usage: 2,
-} as const;
+import { add, type AddOptions } from './commands/add.ts';
+import { type Context, exitCode, type Output } from './context.ts';
+import { topLevel } from './git.ts';
+import { isTemplatePath } from './templates.ts';
 
 /**
 The help text.
 */
-export const usage = `Usage: repo-kit [options]
+export const usage = `Usage: repo-kit <command> [options]
 
 Copies a standard set of config and community files into a repository
-and reports when they drift. No commands are available yet.
+and reports when they drift.
+
+Commands:
+  add <file>...  Write each template named, and record it in
+                 .repo-kit/manifest.json.
+
+Templates: .editorconfig, CODE_OF_CONDUCT.md, LICENSE
+
+Options for add:
+  --holder <name>  The copyright holder. Default: the recorded value, or
+                   git's user.name.
+  --year <year>    The year. Default: the recorded value, or this year.
+  --force          Replace a file that differs from its template.
 
 Options:
   -h, --help  Print this help.
   --version   Print the version.
 `;
 
-type Arguments =
-  | {
-      readonly command: string | undefined;
-      readonly help: boolean;
-      readonly kind: 'parsed';
-      readonly version: boolean;
-    }
-  | { readonly kind: 'invalid'; readonly message: string };
+/**
+Where and when the command runs.
+*/
+export interface Environment {
+  /**
+  The directory the command started in.
+  */
+  readonly directory: string;
+  /**
+  The current year, as four digits.
+  */
+  readonly year: string;
+}
+
+/**
+What the arguments ask for.
+*/
+type Command =
+  | { readonly kind: 'add'; readonly options: AddOptions }
+  | { readonly kind: 'help' }
+  | { readonly kind: 'invalid'; readonly message: string }
+  | { readonly kind: 'none' }
+  | { readonly kind: 'version' };
+
+/**
+The options as parseArgs returns them.
+*/
+interface Flags {
+  readonly force?: boolean | undefined;
+  readonly help?: boolean | undefined;
+  readonly holder?: string | undefined;
+  readonly version?: boolean | undefined;
+  readonly year?: string | undefined;
+}
+
+/**
+A year, as four digits.
+*/
+const yearPattern = /^\d{4}$/v;
 
 /**
 Runs the command with its arguments, the ones after the script's path, and
 returns the exit code.
 */
-export function run(argv: readonly string[], output: Output): number {
-  const parsed = parse(argv);
-  if (parsed.kind === 'invalid') {
-    output.stderr(`repo-kit: ${parsed.message}\n\n${usage}`);
+export function run(
+  argv: readonly string[],
+  output: Output,
+  environment: Environment,
+): number {
+  const command = parse(argv);
+  if (command.kind === 'invalid') {
+    output.stderr(`repo-kit: ${command.message}\n\n${usage}`);
     return exitCode.usage;
   }
-  if (parsed.help) {
-    output.stdout(usage);
-    return exitCode.success;
-  }
-  if (parsed.version) {
-    output.stdout(`${packageJson.version}\n`);
-    return exitCode.success;
-  }
-  if (parsed.command === undefined) {
+  if (command.kind === 'none') {
     output.stderr(usage);
     return exitCode.usage;
   }
-  output.stderr(`repo-kit: unknown command "${parsed.command}"\n\n${usage}`);
-  return exitCode.usage;
+  if (command.kind === 'help') {
+    output.stdout(usage);
+    return exitCode.success;
+  }
+  if (command.kind === 'version') {
+    output.stdout(`${packageJson.version}\n`);
+    return exitCode.success;
+  }
+  return add(command.options, contextOf(output, environment));
+}
+
+function addCommand(files: readonly string[], flags: Flags): Command {
+  if (files.length === 0) {
+    return invalid('add needs the path of a template');
+  }
+  const unknown = files.find((file) => !isTemplatePath(file));
+  if (unknown !== undefined) {
+    return invalid(`no template is written to "${unknown}"`);
+  }
+  if (flags.holder?.trim() === '') {
+    return invalid('--holder needs a name');
+  }
+  if (flags.year !== undefined && !yearPattern.test(flags.year)) {
+    return invalid(`--year needs four digits, not "${flags.year}"`);
+  }
+  return {
+    kind: 'add',
+    options: {
+      force: flags.force === true,
+      paths: [...new Set(files)],
+      values: {
+        ...(flags.holder !== undefined && { holder: flags.holder }),
+        ...(flags.year !== undefined && { year: flags.year }),
+      },
+    },
+  };
+}
+
+function commandOf(positionals: readonly string[], flags: Flags): Command {
+  if (flags.help === true) {
+    return { kind: 'help' };
+  }
+  if (flags.version === true) {
+    return { kind: 'version' };
+  }
+  const [name, ...files] = positionals;
+  switch (name) {
+    case 'add': {
+      return addCommand(files, flags);
+    }
+    case undefined: {
+      return { kind: 'none' };
+    }
+    default: {
+      return invalid(`unknown command "${name}"`);
+    }
+  }
+}
+
+/**
+What a command runs with: the repository is the git work tree the command
+started in.
+*/
+function contextOf(output: Output, environment: Environment): Context {
+  return {
+    output,
+    root: topLevel(environment.directory) ?? environment.directory,
+    year: environment.year,
+  };
+}
+
+function invalid(message: string): Command {
+  return { kind: 'invalid', message };
 }
 
 /**
@@ -85,26 +176,24 @@ function isArgumentError(error: unknown): error is TypeError {
   );
 }
 
-function parse(argv: readonly string[]): Arguments {
+function parse(argv: readonly string[]): Command {
   try {
     const { positionals, values } = parseArgs({
       allowPositionals: true,
       args: [...argv],
       options: {
+        force: { type: 'boolean' },
         help: { short: 'h', type: 'boolean' },
+        holder: { type: 'string' },
         version: { type: 'boolean' },
+        year: { type: 'string' },
       },
       strict: true,
     });
-    return {
-      command: positionals[0],
-      help: values.help === true,
-      kind: 'parsed',
-      version: values.version === true,
-    };
+    return commandOf(positionals, values);
   } catch (error) {
     if (isArgumentError(error)) {
-      return { kind: 'invalid', message: error.message };
+      return invalid(error.message);
     }
     throw error;
   }
