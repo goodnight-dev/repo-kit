@@ -1,6 +1,6 @@
 {
   "name": "@goodnight-dev/repo-kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Standard config and community files, copied into a repository and kept in step",
   "keywords": [
     "cli",
