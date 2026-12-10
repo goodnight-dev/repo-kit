@@ -35,10 +35,11 @@ templates, `README.md`, `LICENSE`, and `package.json`. The last step,
 `pnpm check:copies`, runs the built `repo-kit check` on this
 repository, which records its own copies of the templates.
 
-Other scripts: `pnpm test:watch` reruns the tests as files change, and
-`pnpm lint:fix` and `pnpm format:write` apply the fixes the checks
-would ask for. Node runs the sources directly, so
-`node src/cli.ts --help` tries a change without a build.
+Other scripts: `pnpm test:watch` reruns the tests as files change,
+without measuring coverage, and `pnpm lint:fix` and
+`pnpm format:write` apply the fixes the checks would ask for. Node
+runs the sources directly, so `node src/cli.ts --help` tries a change
+without a build.
 
 Every dependency version lives in the catalog in
 `pnpm-workspace.yaml`, and `package.json` refers to it with
@@ -170,6 +171,12 @@ gets its value back. Files, and the tests in each file, run in a
 random order, so a test that only passes after another one fails
 sooner or later. The run prints its seed, and
 `pnpm test --sequence.seed=<seed>` repeats that order.
+
+`pnpm test` also measures how much of the package's code the tests
+run, and fails when it falls below the thresholds in
+`vitest.config.ts`. They started at what the tests covered when the
+check began, rounded down to a whole percent. Raise a threshold when
+the tests cover more; never lower one.
 
 ## Templates
 

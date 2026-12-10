@@ -2,6 +2,20 @@ import type { ViteUserConfig } from 'vitest/config';
 
 const config: ViteUserConfig = {
   test: {
+    // With --coverage, the run fails when the tests cover less of the
+    // package's code than the thresholds. cli.ts only connects run() to the
+    // process, and its tests run it as a child process, which coverage cannot
+    // see; testing.ts holds the tests' helpers.
+    coverage: {
+      exclude: ['src/cli.ts', 'src/testing.ts'],
+      include: ['src/**'],
+      provider: 'v8',
+      // Only the files that miss something are listed.
+      reporter: [['text', { skipFull: true }]],
+      // What the tests covered when the gate started, rounded down to a whole
+      // percent. Raise them as the tests cover more; never lower them.
+      thresholds: { branches: 96, functions: 100, lines: 99, statements: 99 },
+    },
     // A test that makes no assertion fails.
     expect: { requireAssertions: true },
     // Tests sit beside the code they test. Naming the folder keeps Vitest out
