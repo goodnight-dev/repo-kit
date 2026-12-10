@@ -79,14 +79,40 @@ const config: Config[] = defineConfig(
       '@eslint-community/eslint-comments/require-description': 'error',
 
       // typescript-eslint rules that the strict and stylistic presets leave
-      // off.
+      // off, and stricter options for some that they turn on.
+      '@typescript-eslint/class-methods-use-this': 'error',
       '@typescript-eslint/consistent-return': 'error',
+      // An object or array literal is never asserted to a type. Annotated, or
+      // checked with `satisfies`, a missing or extra property is a type error.
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        {
+          arrayLiteralTypeAssertions: 'never',
+          assertionStyle: 'as',
+          objectLiteralTypeAssertions: 'never',
+        },
+      ],
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/default-param-last': 'error',
-      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      // An exported function states its own types, even where the type of the
+      // variable that holds it, a returned function, or `as const` would
+      // supply them.
+      '@typescript-eslint/explicit-module-boundary-types': [
+        'error',
+        {
+          allowDirectConstAssertionInArrowFunctions: false,
+          allowHigherOrderFunctions: false,
+          allowTypedFunctionExpressions: false,
+        },
+      ],
       '@typescript-eslint/method-signature-style': 'error',
       '@typescript-eslint/naming-convention': ['error', ...namingConvention],
+      // A thenable that is not a Promise is awaited or handled too.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { checkThenables: true },
+      ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
       // A number gets a name: a const, or the key of an object literal. Only
@@ -97,9 +123,47 @@ const config: Config[] = defineConfig(
         { enforceConst: true, ignore: [-1, 0, 1] },
       ],
       '@typescript-eslint/no-shadow': 'error',
+      // A boolean is never compared with true or false, a nullable one
+      // included. strict-boolean-expressions keeps a nullable boolean out of
+      // a condition, so there it takes a default: `flag ?? false`.
+      '@typescript-eslint/no-unnecessary-boolean-literal-compare': [
+        'error',
+        {
+          allowComparingNullableBooleansToFalse: false,
+          allowComparingNullableBooleansToTrue: false,
+        },
+      ],
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
+      // `as const` on a literal whose type is already that literal goes too.
+      '@typescript-eslint/no-unnecessary-type-assertion': [
+        'error',
+        { checkLiteralConstAssertions: true },
+      ],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      // Every unused parameter fails, not only one after the last used one,
+      // unless its name starts with an underscore, the naming convention's
+      // mark for a parameter whose position matters. Such a name, once used,
+      // fails too.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          args: 'all',
+          argsIgnorePattern: '^_',
+          reportUsedIgnorePattern: true,
+        },
+      ],
       '@typescript-eslint/no-useless-empty-export': 'error',
+      // Only an Error is thrown, never a value typed any or unknown, except a
+      // caught value thrown again.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allowThrowingAny: false, allowThrowingUnknown: false },
+      ],
+      // `??` replaces `||` in a condition too.
+      '@typescript-eslint/prefer-nullish-coalescing': [
+        'error',
+        { ignoreConditionalTests: false },
+      ],
       '@typescript-eslint/prefer-readonly': 'error',
       // Parameters are read-only, checked deeply. Types a library infers for a
       // callback's parameters are not ours to change.

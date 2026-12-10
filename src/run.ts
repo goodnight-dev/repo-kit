@@ -123,7 +123,7 @@ function addCommand(files: readonly string[], flags: Flags): Command {
   return {
     kind: 'add',
     options: {
-      force: flags.force === true,
+      force: flags.force ?? false,
       paths: [...new Set(files)],
       values: {
         ...(flags.holder !== undefined && { holder: flags.holder }),
@@ -146,10 +146,10 @@ function checkCommand(files: readonly string[], flags: Flags): Command {
 }
 
 function commandOf(positionals: readonly string[], flags: Flags): Command {
-  if (flags.help === true) {
+  if (flags.help ?? false) {
     return { kind: 'help' };
   }
-  if (flags.version === true) {
+  if (flags.version ?? false) {
     return { kind: 'version' };
   }
   const [name, ...files] = positionals;
