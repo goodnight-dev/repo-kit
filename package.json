@@ -54,6 +54,7 @@
     "@eslint/json": "catalog:",
     "@eslint/markdown": "catalog:",
     "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "@vitest/eslint-plugin": "catalog:",
     "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
