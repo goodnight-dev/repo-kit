@@ -79,14 +79,40 @@ const config: Config[] = defineConfig(
       '@eslint-community/eslint-comments/require-description': 'error',
 
       // typescript-eslint rules that the strict and stylistic presets leave
-      // off.
+      // off, and stricter options for some that they turn on.
+      '@typescript-eslint/class-methods-use-this': 'error',
       '@typescript-eslint/consistent-return': 'error',
+      // An object or array literal is never asserted to a type. Annotated, or
+      // checked with `satisfies`, a missing or extra property is a type error.
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        {
+          arrayLiteralTypeAssertions: 'never',
+          assertionStyle: 'as',
+          objectLiteralTypeAssertions: 'never',
+        },
+      ],
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/default-param-last': 'error',
-      '@typescript-eslint/explicit-module-boundary-types': 'error',
+      // An exported function states its own types, even where the type of the
+      // variable that holds it, a returned function, or `as const` would
+      // supply them.
+      '@typescript-eslint/explicit-module-boundary-types': [
+        'error',
+        {
+          allowDirectConstAssertionInArrowFunctions: false,
+          allowHigherOrderFunctions: false,
+          allowTypedFunctionExpressions: false,
+        },
+      ],
       '@typescript-eslint/method-signature-style': 'error',
       '@typescript-eslint/naming-convention': ['error', ...namingConvention],
+      // A thenable that is not a Promise is awaited or handled too.
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { checkThenables: true },
+      ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
       // A number gets a name: a const, or the key of an object literal. Only
@@ -97,9 +123,47 @@ const config: Config[] = defineConfig(
         { enforceConst: true, ignore: [-1, 0, 1] },
       ],
       '@typescript-eslint/no-shadow': 'error',
+      // A boolean is never compared with true or false, a nullable one
+      // included. strict-boolean-expressions keeps a nullable boolean out of
+      // a condition, so there it takes a default: `flag ?? false`.
+      '@typescript-eslint/no-unnecessary-boolean-literal-compare': [
+        'error',
+        {
+          allowComparingNullableBooleansToFalse: false,
+          allowComparingNullableBooleansToTrue: false,
+        },
+      ],
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
+      // `as const` on a literal whose type is already that literal goes too.
+      '@typescript-eslint/no-unnecessary-type-assertion': [
+        'error',
+        { checkLiteralConstAssertions: true },
+      ],
       '@typescript-eslint/no-unsafe-type-assertion': 'error',
+      // Every unused parameter fails, not only one after the last used one,
+      // unless its name starts with an underscore, the naming convention's
+      // mark for a parameter whose position matters. Such a name, once used,
+      // fails too.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          args: 'all',
+          argsIgnorePattern: '^_',
+          reportUsedIgnorePattern: true,
+        },
+      ],
       '@typescript-eslint/no-useless-empty-export': 'error',
+      // Only an Error is thrown, never a value typed any or unknown, except a
+      // caught value thrown again.
+      '@typescript-eslint/only-throw-error': [
+        'error',
+        { allowThrowingAny: false, allowThrowingUnknown: false },
+      ],
+      // `??` replaces `||` in a condition too.
+      '@typescript-eslint/prefer-nullish-coalescing': [
+        'error',
+        { ignoreConditionalTests: false },
+      ],
       '@typescript-eslint/prefer-readonly': 'error',
       // Parameters are read-only, checked deeply. Types a library infers for a
       // callback's parameters are not ours to change.
@@ -132,31 +196,72 @@ const config: Config[] = defineConfig(
     // Core rules that eslint:recommended leaves off.
     files: ['**/*.ts'],
     rules: {
+      // A setter has a getter, in type declarations too.
+      'accessor-pairs': ['error', { enforceForTSTypes: true }],
+      // The callback of an array method returns what the method uses, and the
+      // callback of forEach returns nothing.
+      'array-callback-return': ['error', { checkForEach: true }],
       // A function with a cyclomatic complexity over 10 is split up. When
       // performance needs it whole, its override says so.
       complexity: ['error', { max: 10, variant: 'classic' }],
       'default-case-last': 'error',
       eqeqeq: ['error', 'always'],
+      // A getter comes right before its setter, in type declarations too.
+      'grouped-accessor-pairs': [
+        'error',
+        'getBeforeSet',
+        { enforceForTSTypes: true },
+      ],
+      'guard-for-in': 'error',
+      'max-classes-per-file': ['error', { max: 1 }],
+      // Blocks nest at most 3 deep, and callbacks at most 4, counting those
+      // passed to a constructor such as `new Promise`. The complexity limit
+      // counts a function's branches, not how deeply they nest.
+      'max-depth': ['error', { max: 3 }],
+      'max-nested-callbacks': [
+        'error',
+        { checkConstructorCallCallbacks: true, max: 4 },
+      ],
+      'no-alert': 'error',
       'no-await-in-loop': 'error',
       'no-caller': 'error',
       'no-console': 'error',
       'no-constructor-return': 'error',
+      // A module is imported in one statement and re-exported in one; a
+      // type-only import of it may stand apart.
+      'no-duplicate-imports': [
+        'error',
+        { allowSeparateTypeImports: true, includeExports: true },
+      ],
       'no-else-return': ['error', { allowElseIf: false }],
+      'no-eval': 'error',
       'no-extend-native': 'error',
+      'no-extra-bind': 'error',
       'no-implicit-coercion': 'error',
+      'no-iterator': 'error',
+      'no-labels': 'error',
+      'no-lone-blocks': 'error',
       'no-lonely-if': 'error',
+      'no-multi-assign': 'error',
+      'no-multi-str': 'error',
       'no-nested-ternary': 'error',
+      'no-new': 'error',
       'no-new-wrappers': 'error',
+      'no-object-constructor': 'error',
+      'no-octal-escape': 'error',
       'no-param-reassign': ['error', { props: true }],
       'no-promise-executor-return': 'error',
       'no-proto': 'error',
       'no-return-assign': ['error', 'always'],
+      'no-script-url': 'error',
       'no-self-compare': 'error',
       'no-sequences': 'error',
       'no-template-curly-in-string': 'error',
+      'no-undef-init': 'error',
       'no-unmodified-loop-condition': 'error',
       'no-unneeded-ternary': ['error', { defaultAssignment: false }],
       'no-unreachable-loop': 'error',
+      'no-useless-call': 'error',
       'no-useless-computed-key': 'error',
       'no-useless-concat': 'error',
       'no-useless-rename': 'error',
@@ -167,7 +272,11 @@ const config: Config[] = defineConfig(
         { location: 'anywhere', terms: ['todo', 'fixme'] },
       ],
       'object-shorthand': 'error',
+      'operator-assignment': 'error',
+      // A callback is an arrow function, even one that uses `this`.
+      'prefer-arrow-callback': ['error', { allowUnboundThis: false }],
       'prefer-exponentiation-operator': 'error',
+      'prefer-numeric-literals': 'error',
       'prefer-object-has-own': 'error',
       'prefer-object-spread': 'error',
       'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
@@ -177,6 +286,8 @@ const config: Config[] = defineConfig(
       // the stricter syntax of ES2024.
       'require-unicode-regexp': ['error', { requireFlag: 'v' }],
       'symbol-description': 'error',
+      'unicode-bom': 'error',
+      yoda: 'error',
     },
   },
   {
@@ -206,6 +317,58 @@ const config: Config[] = defineConfig(
         'error',
         { number: { groupLength: 3, minimumDigits: 4 } },
       ],
+    },
+  },
+  {
+    // Rules of regexp's and unicorn's `all` configs that their recommended
+    // presets leave off.
+    files: ['**/*.ts'],
+    rules: {
+      'regexp/grapheme-string-literal': 'error',
+      'regexp/hexadecimal-escape': 'error',
+      'regexp/no-control-character': 'error',
+      'regexp/no-octal': 'error',
+      'regexp/no-standalone-backslash': 'error',
+      'regexp/prefer-escape-replacement-dollar-char': 'error',
+      'regexp/prefer-named-backreference': 'error',
+      'regexp/prefer-named-replacement': 'error',
+      'regexp/prefer-quantifier': 'error',
+      'regexp/prefer-regexp-exec': 'error',
+      'regexp/prefer-regexp-test': 'error',
+      'regexp/prefer-result-array-groups': 'error',
+      'regexp/unicode-escape': 'error',
+      'regexp/unicode-property': 'error',
+
+      'unicorn/consistent-destructuring': 'error',
+      // Each kind of function takes one syntax: a declaration when it is named
+      // or exported, an arrow function everywhere else. Without options the
+      // rule checks nothing.
+      'unicorn/consistent-function-style': [
+        'error',
+        {
+          callbacks: 'arrow-function',
+          default: 'arrow-function',
+          defaultExport: 'declaration',
+          namedExports: 'declaration',
+          namedFunctions: 'declaration',
+          objectProperties: 'arrow-function',
+          reassignedVariables: 'arrow-function',
+          typedVariables: 'arrow-function',
+        },
+      ],
+      'unicorn/iteration-fallback-style': 'error',
+      'unicorn/no-array-front-mutation': 'error',
+      'unicorn/no-async-promise-finally': 'error',
+      'unicorn/no-invalid-file-input-accept': 'error',
+      'unicorn/no-missing-local-resource': 'error',
+      'unicorn/no-repeated-call-wrappers': 'error',
+      'unicorn/no-unnecessary-default-arguments': 'error',
+      'unicorn/no-unused-properties': 'error',
+      'unicorn/prefer-json-import': 'error',
+      'unicorn/require-post-message-target-origin': 'error',
+      // Replaces the text in strings that matches a pattern. No pattern is
+      // set yet, so it reports nothing.
+      'unicorn/string-content': 'error',
     },
   },
   {

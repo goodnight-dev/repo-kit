@@ -35,10 +35,11 @@ templates, `README.md`, `LICENSE`, and `package.json`. The last step,
 `pnpm check:copies`, runs the built `repo-kit check` on this
 repository, which records its own copies of the templates.
 
-Other scripts: `pnpm test:watch` reruns the tests as files change, and
-`pnpm lint:fix` and `pnpm format:write` apply the fixes the checks
-would ask for. Node runs the sources directly, so
-`node src/cli.ts --help` tries a change without a build.
+Other scripts: `pnpm test:watch` reruns the tests as files change,
+without measuring coverage, and `pnpm lint:fix` and
+`pnpm format:write` apply the fixes the checks would ask for. Node
+runs the sources directly, so `node src/cli.ts --help` tries a change
+without a build.
 
 Every dependency version lives in the catalog in
 `pnpm-workspace.yaml`, and `package.json` refers to it with
@@ -135,7 +136,7 @@ linters point them out:
   an object literal, in tests too. Only -1, 0, and 1 go without one.
   Numbers of four digits or more take separators: `1_000`.
 - **Complexity:** a function's cyclomatic complexity stays at 10 or
-  below.
+  below, its blocks nest at most 3 deep, and its callbacks at most 4.
 - **Order:** imports, object keys, and other lists are sorted in
   natural order; `pnpm lint:fix` sorts them.
 - **Types:** TypeScript runs with every strictness flag it offers, and
@@ -156,6 +157,34 @@ lines of a block comment:
 /* eslint-disable-next-line complexity -- One pass over the manifest
    reads each file once; split up, it would read them twice. */
 ```
+
+## Tests
+
+Tests sit beside the code they test, as `src/*.test.ts`, and run with
+Vitest. A test fails when it makes no assertion, when it writes to
+`console.error` or `console.warn`, or when Node emits a warning, such
+as a deprecation, while it runs: `vitest.setup.ts` records each one
+and fails the test once it ends. Nothing a test sets up outlives it:
+before each test, every mock forgets its calls and gets its original
+implementation back, and every stubbed environment variable and global
+gets its value back. Files, and the tests in each file, run in a
+random order, so a test that only passes after another one fails
+sooner or later. The run prints its seed, and
+`pnpm test --sequence.seed=<seed>` repeats that order.
+
+A test that needs a git repository makes one with
+`temporaryRepository()` from `src/testing.ts`, in a temporary folder
+that is removed when the test ends. Git there reads no global or
+system configuration, and no environment variable points it at another
+repository. A git hook that runs in a linked worktree sets `GIT_DIR`,
+and without that guard, git in a test run by the pre-push hook would
+work on this repository's own `.git`.
+
+`pnpm test` also measures how much of the package's code the tests
+run, and fails when it falls below the thresholds in
+`vitest.config.ts`. They started at what the tests covered when the
+check began, rounded down to a whole percent. Raise a threshold when
+the tests cover more; never lower one.
 
 ## Templates
 

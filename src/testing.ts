@@ -63,6 +63,20 @@ export function git(
 }
 
 /**
+The environment variables that point git at a repository of their own instead
+of the one around its working directory, as git lists them. A git hook that
+runs in a linked worktree sets GIT_DIR, and with it set, git in a test's
+temporary folder would work on the repository that runs the hook.
+*/
+const repositoryVariables: readonly string[] = git(
+  tmpdir(),
+  'rev-parse',
+  '--local-env-vars',
+)
+  .trim()
+  .split('\n');
+
+/**
 Reads a file of a repository.
 */
 export function readText(root: string, file: string): string {
@@ -73,9 +87,13 @@ export function readText(root: string, file: string): string {
 Makes an empty git repository in a new temporary folder, for the test that
 calls it, and returns its path. Until the test ends, git reads no global or
 system configuration, so the `user.name` of whoever runs the tests stays out
-of them. The folder is removed when the test ends.
+of them, and no variable in the environment points it at another repository,
+such as the one a git hook runs in. The folder is removed when the test ends.
 */
 export function temporaryRepository(): string {
+  for (const name of repositoryVariables) {
+    vi.stubEnv(name, undefined);
+  }
   vi.stubEnv('GIT_CONFIG_GLOBAL', devNull);
   vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
   const directory = mkdtempSync(path.join(tmpdir(), 'repo-kit-'));

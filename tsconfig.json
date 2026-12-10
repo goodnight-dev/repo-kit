@@ -56,6 +56,7 @@
     "eslint.config.ts",
     "prettier.config.ts",
     "tsdown.config.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vitest.setup.ts"
   ]
 }

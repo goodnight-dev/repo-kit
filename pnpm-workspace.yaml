@@ -15,6 +15,9 @@ catalog:
   # The types of the oldest Node.js release the package supports, so code that
   # needs a newer release fails the type check.
   '@types/node': 24.19.4
+  # Vitest's coverage provider, which counts through V8. Its version is always
+  # Vitest's own.
+  '@vitest/coverage-v8': 5.1.2
   '@vitest/eslint-plugin': 1.6.28
   eslint: 10.16.0
   eslint-config-prettier: 10.1.9
