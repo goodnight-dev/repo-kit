@@ -157,6 +157,17 @@ lines of a block comment:
    reads each file once; split up, it would read them twice. */
 ```
 
+## Tests
+
+Tests sit beside the code they test, as `src/*.test.ts`, and run with
+Vitest. A test that makes no assertion fails. Nothing a test sets up
+outlives it: before each test, every mock forgets its calls and gets
+its original implementation back, and every stubbed environment
+variable and global gets its value back. Files, and the tests in each
+file, run in a random order, so a test that only passes after another
+one fails sooner or later. The run prints its seed, and
+`pnpm test --sequence.seed=<seed>` repeats that order.
+
 ## Templates
 
 The templates live in `templates/`, each at the path its copy is
