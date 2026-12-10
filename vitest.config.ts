@@ -18,6 +18,9 @@ const config: ViteUserConfig = {
     // passes only after another one fails sooner or later. The run prints its
     // seed, and `--sequence.seed=<seed>` repeats its order.
     sequence: { shuffle: { files: true, tests: true } },
+    // A test fails when it writes to console.error or console.warn, or when
+    // Node emits a warning while it runs.
+    setupFiles: ['./vitest.setup.ts'],
     unstubEnvs: true,
     unstubGlobals: true,
   },
