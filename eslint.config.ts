@@ -132,31 +132,72 @@ const config: Config[] = defineConfig(
     // Core rules that eslint:recommended leaves off.
     files: ['**/*.ts'],
     rules: {
+      // A setter has a getter, in type declarations too.
+      'accessor-pairs': ['error', { enforceForTSTypes: true }],
+      // The callback of an array method returns what the method uses, and the
+      // callback of forEach returns nothing.
+      'array-callback-return': ['error', { checkForEach: true }],
       // A function with a cyclomatic complexity over 10 is split up. When
       // performance needs it whole, its override says so.
       complexity: ['error', { max: 10, variant: 'classic' }],
       'default-case-last': 'error',
       eqeqeq: ['error', 'always'],
+      // A getter comes right before its setter, in type declarations too.
+      'grouped-accessor-pairs': [
+        'error',
+        'getBeforeSet',
+        { enforceForTSTypes: true },
+      ],
+      'guard-for-in': 'error',
+      'max-classes-per-file': ['error', { max: 1 }],
+      // Blocks nest at most 3 deep, and callbacks at most 4, counting those
+      // passed to a constructor such as `new Promise`. The complexity limit
+      // counts a function's branches, not how deeply they nest.
+      'max-depth': ['error', { max: 3 }],
+      'max-nested-callbacks': [
+        'error',
+        { checkConstructorCallCallbacks: true, max: 4 },
+      ],
+      'no-alert': 'error',
       'no-await-in-loop': 'error',
       'no-caller': 'error',
       'no-console': 'error',
       'no-constructor-return': 'error',
+      // A module is imported in one statement and re-exported in one; a
+      // type-only import of it may stand apart.
+      'no-duplicate-imports': [
+        'error',
+        { allowSeparateTypeImports: true, includeExports: true },
+      ],
       'no-else-return': ['error', { allowElseIf: false }],
+      'no-eval': 'error',
       'no-extend-native': 'error',
+      'no-extra-bind': 'error',
       'no-implicit-coercion': 'error',
+      'no-iterator': 'error',
+      'no-labels': 'error',
+      'no-lone-blocks': 'error',
       'no-lonely-if': 'error',
+      'no-multi-assign': 'error',
+      'no-multi-str': 'error',
       'no-nested-ternary': 'error',
+      'no-new': 'error',
       'no-new-wrappers': 'error',
+      'no-object-constructor': 'error',
+      'no-octal-escape': 'error',
       'no-param-reassign': ['error', { props: true }],
       'no-promise-executor-return': 'error',
       'no-proto': 'error',
       'no-return-assign': ['error', 'always'],
+      'no-script-url': 'error',
       'no-self-compare': 'error',
       'no-sequences': 'error',
       'no-template-curly-in-string': 'error',
+      'no-undef-init': 'error',
       'no-unmodified-loop-condition': 'error',
       'no-unneeded-ternary': ['error', { defaultAssignment: false }],
       'no-unreachable-loop': 'error',
+      'no-useless-call': 'error',
       'no-useless-computed-key': 'error',
       'no-useless-concat': 'error',
       'no-useless-rename': 'error',
@@ -167,7 +208,11 @@ const config: Config[] = defineConfig(
         { location: 'anywhere', terms: ['todo', 'fixme'] },
       ],
       'object-shorthand': 'error',
+      'operator-assignment': 'error',
+      // A callback is an arrow function, even one that uses `this`.
+      'prefer-arrow-callback': ['error', { allowUnboundThis: false }],
       'prefer-exponentiation-operator': 'error',
+      'prefer-numeric-literals': 'error',
       'prefer-object-has-own': 'error',
       'prefer-object-spread': 'error',
       'prefer-regex-literals': ['error', { disallowRedundantWrapping: true }],
@@ -177,6 +222,8 @@ const config: Config[] = defineConfig(
       // the stricter syntax of ES2024.
       'require-unicode-regexp': ['error', { requireFlag: 'v' }],
       'symbol-description': 'error',
+      'unicode-bom': 'error',
+      yoda: 'error',
     },
   },
   {

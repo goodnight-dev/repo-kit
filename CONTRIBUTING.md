@@ -135,7 +135,7 @@ linters point them out:
   an object literal, in tests too. Only -1, 0, and 1 go without one.
   Numbers of four digits or more take separators: `1_000`.
 - **Complexity:** a function's cyclomatic complexity stays at 10 or
-  below.
+  below, its blocks nest at most 3 deep, and its callbacks at most 4.
 - **Order:** imports, object keys, and other lists are sorted in
   natural order; `pnpm lint:fix` sorts them.
 - **Types:** TypeScript runs with every strictness flag it offers, and
