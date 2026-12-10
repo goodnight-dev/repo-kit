@@ -172,6 +172,14 @@ random order, so a test that only passes after another one fails
 sooner or later. The run prints its seed, and
 `pnpm test --sequence.seed=<seed>` repeats that order.
 
+A test that needs a git repository makes one with
+`temporaryRepository()` from `src/testing.ts`, in a temporary folder
+that is removed when the test ends. Git there reads no global or
+system configuration, and no environment variable points it at another
+repository. A git hook that runs in a linked worktree sets `GIT_DIR`,
+and without that guard, git in a test run by the pre-push hook would
+work on this repository's own `.git`.
+
 `pnpm test` also measures how much of the package's code the tests
 run, and fails when it falls below the thresholds in
 `vitest.config.ts`. They started at what the tests covered when the
