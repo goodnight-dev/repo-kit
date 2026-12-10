@@ -320,6 +320,58 @@ const config: Config[] = defineConfig(
     },
   },
   {
+    // Rules of regexp's and unicorn's `all` configs that their recommended
+    // presets leave off.
+    files: ['**/*.ts'],
+    rules: {
+      'regexp/grapheme-string-literal': 'error',
+      'regexp/hexadecimal-escape': 'error',
+      'regexp/no-control-character': 'error',
+      'regexp/no-octal': 'error',
+      'regexp/no-standalone-backslash': 'error',
+      'regexp/prefer-escape-replacement-dollar-char': 'error',
+      'regexp/prefer-named-backreference': 'error',
+      'regexp/prefer-named-replacement': 'error',
+      'regexp/prefer-quantifier': 'error',
+      'regexp/prefer-regexp-exec': 'error',
+      'regexp/prefer-regexp-test': 'error',
+      'regexp/prefer-result-array-groups': 'error',
+      'regexp/unicode-escape': 'error',
+      'regexp/unicode-property': 'error',
+
+      'unicorn/consistent-destructuring': 'error',
+      // Each kind of function takes one syntax: a declaration when it is named
+      // or exported, an arrow function everywhere else. Without options the
+      // rule checks nothing.
+      'unicorn/consistent-function-style': [
+        'error',
+        {
+          callbacks: 'arrow-function',
+          default: 'arrow-function',
+          defaultExport: 'declaration',
+          namedExports: 'declaration',
+          namedFunctions: 'declaration',
+          objectProperties: 'arrow-function',
+          reassignedVariables: 'arrow-function',
+          typedVariables: 'arrow-function',
+        },
+      ],
+      'unicorn/iteration-fallback-style': 'error',
+      'unicorn/no-array-front-mutation': 'error',
+      'unicorn/no-async-promise-finally': 'error',
+      'unicorn/no-invalid-file-input-accept': 'error',
+      'unicorn/no-missing-local-resource': 'error',
+      'unicorn/no-repeated-call-wrappers': 'error',
+      'unicorn/no-unnecessary-default-arguments': 'error',
+      'unicorn/no-unused-properties': 'error',
+      'unicorn/prefer-json-import': 'error',
+      'unicorn/require-post-message-target-origin': 'error',
+      // Replaces the text in strings that matches a pattern. No pattern is
+      // set yet, so it reports nothing.
+      'unicorn/string-content': 'error',
+    },
+  },
+  {
     // Vitest's recommended rules, plus rules that keep a focused or skipped
     // test from passing CI unnoticed.
     extends: [vitest.configs.recommended],
