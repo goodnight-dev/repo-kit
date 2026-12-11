@@ -158,6 +158,10 @@ lines of a block comment:
    reads each file once; split up, it would read them twice. */
 ```
 
+A zizmor finding in a workflow is ignored the same way, with a comment
+on the line zizmor reports, `# zizmor: ignore[<audit>] <reason>`,
+never in `.github/zizmor.yml`.
+
 ## Tests
 
 Tests sit beside the code they test, as `src/*.test.ts`, and run with
