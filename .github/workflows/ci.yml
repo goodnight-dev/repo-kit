@@ -124,13 +124,15 @@ jobs:
           args: -color
 
       # zizmor looks for template injection, excessive permissions, unpinned
-      # actions, and other security problems. The pedantic persona adds code
-      # smells to the security findings. The action installs a zizmor release
-      # pinned by hash, so its SHA pins zizmor too.
+      # actions, and other security problems. The auditor persona, its
+      # strictest, reports every finding, code smells and possible false
+      # positives included. CONTRIBUTING says how to ignore a false positive.
+      # The action installs a zizmor release pinned by hash, so its SHA pins
+      # zizmor too.
       - name: Audit the workflows with zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
           annotations: true
-          persona: pedantic
+          persona: auditor
           strict-collection: true
