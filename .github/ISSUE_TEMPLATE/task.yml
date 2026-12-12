@@ -1,7 +1,6 @@
 name: Task
 description:
-  Plan work that is neither a feature nor a bug fix, such as tooling, docs, or
-  refactoring.
+  Plan work that is neither a feature nor a bug fix, such as tooling, docs, or refactoring.
 labels: ['task']
 body:
   - type: textarea

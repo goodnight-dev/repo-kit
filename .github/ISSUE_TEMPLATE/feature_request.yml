@@ -14,8 +14,7 @@ body:
     attributes:
       label: Proposal
       description:
-        What repo-kit should do, such as a new command or option, and what it
-        writes and prints.
+        What repo-kit should do, such as a new command or option, and what it writes and prints.
     validations:
       required: true
   - type: textarea
