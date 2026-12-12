@@ -16,3 +16,32 @@ max_line_length = 70
 # GitHub shows every line break in a pull request description.
 [.github/PULL_REQUEST_TEMPLATE.md]
 max_line_length = off
+
+# YAML wraps at 100 columns, as Prettier formats it, which leaves room
+# for a workflow's commands and conditions.
+[*.{yaml,yml}]
+max_line_length = 100
+
+# Python indents with four spaces, as PEP 8 asks.
+[*.{py,pyi}]
+indent_size = 4
+
+# Perl indents with four spaces, as perltidy does.
+[{*.pl,*.pm,*.t,*.psgi,*.PL,cpanfile}]
+indent_size = 4
+
+# Go indents with tabs, as gofmt writes it, and has no line limit.
+[{*.go,go.mod,go.work}]
+indent_style = tab
+indent_size = 4
+max_line_length = off
+
+# A recipe line in a Makefile must start with a tab.
+[{Makefile,GNUmakefile,makefile,*.mk}]
+indent_style = tab
+indent_size = 4
+
+# A patch keeps its trailing whitespace, since its lines must match the
+# file it changes.
+[*.{diff,patch}]
+trim_trailing_whitespace = false

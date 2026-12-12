@@ -143,6 +143,8 @@ linters point them out:
   an export carries its type, so a declaration file could be written
   from each file on its own.
 - **Markdown:** prose wraps at 70 columns. Prettier wraps it.
+- **YAML:** lines wrap at 100 columns, which leaves room for a
+  workflow's commands and conditions. Prettier wraps them.
 
 A rule may be broken at one site, a line or a function, never a whole
 file or the whole repository, and the override says why after `--`.

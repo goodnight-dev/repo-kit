@@ -14,6 +14,12 @@ const config: Config = {
       files: '.github/PULL_REQUEST_TEMPLATE.md',
       options: { proseWrap: 'never' },
     },
+    {
+      // YAML wraps at 100 columns, as the EditorConfig sets, which leaves room
+      // for a workflow's commands and conditions.
+      files: '*.{yaml,yml}',
+      options: { printWidth: 100 },
+    },
   ],
   printWidth: 80,
   proseWrap: 'always',

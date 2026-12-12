@@ -22,8 +22,7 @@ pre-commit:
   jobs:
     - name: lint
       glob: '**/*.{json,md,ts,yaml}'
-      run:
-        pnpm exec eslint --max-warnings 0 --no-warn-ignored --fix {staged_files}
+      run: pnpm exec eslint --max-warnings 0 --no-warn-ignored --fix {staged_files}
       stage_fixed: true
     - name: format
       glob: '**/*.{json,md,ts,yaml,yml}'
