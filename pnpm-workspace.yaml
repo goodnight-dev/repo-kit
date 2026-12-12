@@ -91,3 +91,12 @@ autoInstallPeers: false
 
 # Scripts refuse to run against an out-of-date node_modules.
 verifyDepsBeforeRun: error
+
+# katex comes from @eslint/markdown through micromark-extension-math, which
+# asks for katex ^0.16.0. Every release in that range has the advisory
+# GHSA-238p-pmpm-9mq7, fixed in 0.18.2, so an affected version is replaced with
+# 0.18.2: the override `pnpm audit --fix` writes. pnpm applies it to every range
+# that reaches an affected release, so it does not lapse on its own: delete it
+# once micromark-extension-math accepts a fixed release.
+overrides:
+  katex@>=0.11.0 <0.18.2: 0.18.2
