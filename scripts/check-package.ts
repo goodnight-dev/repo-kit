@@ -11,6 +11,7 @@ const publishedFiles = [
   'dist/cli.mjs',
   'package.json',
   'templates/.editorconfig',
+  'templates/.gitattributes',
   'templates/CODE_OF_CONDUCT.md',
   'templates/LICENSE',
 ];

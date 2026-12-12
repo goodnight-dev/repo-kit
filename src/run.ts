@@ -27,7 +27,7 @@ Commands:
                  repository already has, and record them all in
                  .repo-kit/manifest.json.
 
-Templates: .editorconfig, CODE_OF_CONDUCT.md, LICENSE
+Templates: .editorconfig, .gitattributes, CODE_OF_CONDUCT.md, LICENSE
 
 Options for add and init:
   --holder <name>  The copyright holder. Default: the recorded value, or
