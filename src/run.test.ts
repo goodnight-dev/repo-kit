@@ -7,16 +7,16 @@ import { templatePaths } from './templates.ts';
 import { capture } from './testing.ts';
 
 describe('run', () => {
-  it('prints the version', () => {
-    expect(capture(['--version'])).toStrictEqual({
+  it('prints the version', async () => {
+    expect(await capture(['--version'])).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${packageJson.version}\n`,
     });
   });
 
-  it.each(['--help', '-h'])('prints the usage for %s', (flag) => {
-    expect(capture([flag])).toStrictEqual({
+  it.each(['--help', '-h'])('prints the usage for %s', async (flag) => {
+    expect(await capture([flag])).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: usage,
@@ -27,26 +27,26 @@ describe('run', () => {
     expect(usage).toContain(`Templates: ${templatePaths.join(', ')}\n`);
   });
 
-  it('prints the usage as an error without a command', () => {
-    expect(capture([])).toStrictEqual({
+  it('prints the usage as an error without a command', async () => {
+    expect(await capture([])).toStrictEqual({
       code: exitCode.usage,
       stderr: usage,
       stdout: '',
     });
   });
 
-  it('rejects an unknown option', () => {
-    const result = capture(['--fast']);
+  it('rejects an unknown option', async () => {
+    const result = await capture(['--fast']);
 
     expect(result.code).toBe(exitCode.usage);
     expect(result.stderr).toMatch(/^repo-kit: Unknown option '--fast'/v);
     expect(result.stdout).toBe('');
   });
 
-  it('rejects an unknown command', () => {
-    expect(capture(['init'])).toStrictEqual({
+  it('rejects an unknown command', async () => {
+    expect(await capture(['install'])).toStrictEqual({
       code: exitCode.usage,
-      stderr: `repo-kit: unknown command "init"\n\n${usage}`,
+      stderr: `repo-kit: unknown command "install"\n\n${usage}`,
       stdout: '',
     });
   });

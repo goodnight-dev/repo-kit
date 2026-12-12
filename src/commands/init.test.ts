@@ -1,0 +1,305 @@
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { blobId } from '../blob.ts';
+import { exitCode } from '../context.ts';
+import {
+  emptyManifest,
+  manifestPath,
+  readManifest,
+  writeManifest,
+} from '../manifest.ts';
+import { render, type Values } from '../placeholders.ts';
+import { readTemplate, templatePaths } from '../templates.ts';
+import {
+  capture,
+  git,
+  readText,
+  temporaryRepository,
+  testYear,
+  writeText,
+} from '../testing.ts';
+
+const holder = 'Ada Lovelace';
+
+const codeOfConductFile = 'CODE_OF_CONDUCT.md';
+
+const licenseFile = 'LICENSE';
+
+const ownLicense = 'A license of the repository’s own.\n';
+
+const question = 'Go ahead? [y/N] ';
+
+/**
+The values the tests' repositories give: git's user.name, and the year.
+*/
+const testValues: Values = { holder, year: testYear };
+
+/**
+What init prints before it asks, in a repository where every file is missing
+but the ones named, which it says what it does with.
+*/
+function listing(intents: Readonly<Record<string, string>> = {}): string {
+  const lines = templatePaths.map(
+    (file) =>
+      `  ${file}: ${intents[file] ?? 'missing, so init writes it from its template'}\n`,
+  );
+  return `init will record these files in ${manifestPath}:\n${lines.join('')}`;
+}
+
+/**
+What init prints as it goes, in a repository where every file is missing but
+the ones named, which it says what it did with.
+*/
+function outcomes(lines: Readonly<Record<string, string>> = {}): string {
+  return templatePaths
+    .map((file) => `${lines[file] ?? `Wrote ${file}.`}\n`)
+    .join('');
+}
+
+/**
+Each template, as it renders with the values given.
+*/
+function rendered(values: Values = testValues): Record<string, string> {
+  return Object.fromEntries(
+    templatePaths.map((file) => [file, render(readTemplate(file), values)]),
+  );
+}
+
+/**
+A repository whose git configuration names the tests' holder.
+*/
+function repository(): string {
+  const root = temporaryRepository();
+  git(root, 'config', 'user.name', holder);
+  return root;
+}
+
+/**
+The text of each template's file in a repository.
+*/
+function textsOf(root: string): Record<string, string> {
+  return Object.fromEntries(
+    templatePaths.map((file) => [file, readText(root, file)]),
+  );
+}
+
+describe('repo-kit init', () => {
+  it('writes every template in a new repository, and records them', async () => {
+    const root = repository();
+    const texts = rendered();
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: outcomes(),
+    });
+    expect(textsOf(root)).toStrictEqual(texts);
+    expect(readManifest(root)).toStrictEqual({
+      kind: 'read',
+      manifest: {
+        files: Object.fromEntries(
+          templatePaths.map((file) => [
+            file,
+            { blob: blobId(texts[file] ?? ''), template: file },
+          ]),
+        ),
+        stacks: [],
+        values: testValues,
+      },
+    });
+    expect(await capture(['check'], root)).toHaveProperty(
+      'code',
+      exitCode.success,
+    );
+  });
+
+  it('keeps the files a repository has, and check reports each difference', async () => {
+    const root = repository();
+    const texts = rendered();
+    writeText(root, 'LICENSE', ownLicense);
+    writeText(root, 'CODE_OF_CONDUCT.md', texts['CODE_OF_CONDUCT.md'] ?? '');
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${outcomes({
+        [codeOfConductFile]:
+          'Recorded CODE_OF_CONDUCT.md, which already matches its template.',
+        [licenseFile]: 'Kept LICENSE, which differs from its template.',
+      })}repo-kit check reports each kept file as different from its template.\n`,
+    });
+    expect(readText(root, 'LICENSE')).toBe(ownLicense);
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'files', 'LICENSE'],
+      {
+        blob: blobId(texts['LICENSE'] ?? ''),
+        template: 'LICENSE',
+      },
+    );
+    const { code, stdout } = await capture(['check'], root);
+
+    expect(code).toBe(exitCode.failure);
+    expect(stdout).toContain(
+      'LICENSE: different from its template, with no reason recorded\n',
+    );
+    expect(stdout).toContain('CODE_OF_CONDUCT.md: current\n');
+  });
+
+  it('lists what it will do and asks first', async () => {
+    const root = repository();
+    writeText(root, 'LICENSE', ownLicense);
+    const kept = {
+      [licenseFile]: 'Kept LICENSE, which differs from its template.',
+    };
+
+    expect(await capture(['init'], root, 'y')).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${listing({
+        [licenseFile]: 'differs from its template, so init keeps it as it is',
+      })}${question}${outcomes(kept)}repo-kit check reports each kept file as different from its template.\n`,
+    });
+    expect(readManifest(root)).toHaveProperty('kind', 'read');
+  });
+
+  it.each(['yes', ' Y '])('goes ahead on the answer %j', async (answer) => {
+    const root = repository();
+
+    expect(await capture(['init'], root, answer)).toHaveProperty(
+      'stdout',
+      `${listing()}${question}${outcomes()}`,
+    );
+    expect(textsOf(root)).toStrictEqual(rendered());
+  });
+
+  it.each(['n', '', 'yes please'])(
+    'writes nothing on the answer %j',
+    async (answer) => {
+      const root = repository();
+
+      expect(await capture(['init'], root, answer)).toStrictEqual({
+        code: exitCode.success,
+        stderr: '',
+        stdout: `${listing()}${question}Wrote nothing.\n`,
+      });
+      expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+      expect(() => readText(root, 'LICENSE')).toThrow('ENOENT');
+    },
+  );
+
+  it('writes nothing without a terminal and without --yes, and names the flag', async () => {
+    const root = repository();
+
+    expect(await capture(['init'], root)).toStrictEqual({
+      code: exitCode.usage,
+      stderr:
+        'repo-kit: init asks before it writes, and standard input is not a terminal. Pass --yes to go ahead without asking.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+    expect(() => readText(root, 'LICENSE')).toThrow('ENOENT');
+  });
+
+  it('changes nothing the first run recorded when run again', async () => {
+    const root = repository();
+    writeText(root, 'LICENSE', ownLicense);
+    await capture(['init', '--yes'], root);
+    const manifest = readManifest(root);
+    writeText(root, '.editorconfig', 'root = true\n');
+    rmSync(path.join(root, 'CODE_OF_CONDUCT.md'));
+
+    expect(await capture(['init'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${manifestPath} already records every template.\n`,
+    });
+    expect(readManifest(root)).toStrictEqual(manifest);
+    expect(readText(root, '.editorconfig')).toBe('root = true\n');
+    expect(readText(root, 'LICENSE')).toBe(ownLicense);
+    expect(() => readText(root, 'CODE_OF_CONDUCT.md')).toThrow('ENOENT');
+  });
+
+  it('brings in only the templates the manifest lacks', async () => {
+    const root = temporaryRepository();
+    const values = { holder: 'Grace Hopper', year: '1952' };
+    const license = render(readTemplate('LICENSE'), values);
+    writeText(root, 'LICENSE', ownLicense);
+    writeManifest(root, {
+      ...emptyManifest,
+      files: {
+        [licenseFile]: { blob: blobId(license), template: licenseFile },
+      },
+      values,
+    });
+    const recorded = readManifest(root);
+
+    expect(await capture(['init', '--yes'], root)).toHaveProperty(
+      'stdout',
+      templatePaths
+        .filter((file) => file !== 'LICENSE')
+        .map((file) => `Wrote ${file}.\n`)
+        .join(''),
+    );
+    expect(readText(root, 'LICENSE')).toBe(ownLicense);
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'files', 'LICENSE'],
+      { blob: blobId(license), template: 'LICENSE' },
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'values'],
+      recorded.kind === 'read' ? recorded.manifest.values : undefined,
+    );
+  });
+
+  it('refuses without a copyright holder, names the flag, and writes nothing', async () => {
+    const root = temporaryRepository();
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the copyright holder. Pass --holder <name>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+  });
+
+  it('takes values from flags first, and records them', async () => {
+    const root = repository();
+    const values = { holder: 'Grace Hopper', year: '1952' };
+
+    expect(
+      await capture(
+        ['init', '--yes', '--holder', values.holder, '--year', values.year],
+        root,
+      ),
+    ).toHaveProperty('code', exitCode.success);
+    expect(readText(root, 'LICENSE')).toBe(rendered(values)['LICENSE']);
+    expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
+  });
+
+  it('refuses to work with a manifest it cannot read', async () => {
+    const root = repository();
+    writeManifest(root, emptyManifest);
+    writeText(root, manifestPath, '{}\n');
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: `repo-kit: ${manifestPath} needs "version": 1.\n`,
+      stdout: '',
+    });
+  });
+
+  it.each([
+    [['LICENSE'], 'init takes no files'],
+    [['--force'], '--force applies only to add'],
+    [['--year', '26'], '--year needs four digits, not "26"'],
+    [['--holder', ' '], '--holder needs a name'],
+  ])('rejects init %j as a usage error', async (argv, message) => {
+    const { code, stderr } = await capture(['init', ...argv], repository());
+
+    expect(code).toBe(exitCode.usage);
+    expect(stderr.startsWith(`repo-kit: ${message}\n`)).toBe(true);
+  });
+});

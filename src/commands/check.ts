@@ -30,7 +30,7 @@ export function check(context: Context): number {
   const read = readManifest(context.root);
   if (read.kind === 'missing') {
     context.output.stderr(
-      `repo-kit: no manifest at ${manifestPath}. repo-kit add <file> starts one.\n`,
+      `repo-kit: no manifest at ${manifestPath}. repo-kit init starts one.\n`,
     );
     return exitCode.failure;
   }

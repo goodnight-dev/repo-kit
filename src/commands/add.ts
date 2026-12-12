@@ -11,10 +11,9 @@ import {
   writeManifest,
 } from '../manifest.ts';
 import {
-  type Placeholder,
   placeholderNames,
-  placeholders,
   render,
+  resolveValues,
   type Values,
 } from '../placeholders.ts';
 import { readTemplate } from '../templates.ts';
@@ -36,14 +35,6 @@ export interface AddOptions {
   */
   readonly values: Values;
 }
-
-/**
-The repository's values for every placeholder the templates use, or the first
-placeholder nothing gives a value for.
-*/
-type Resolved =
-  | { readonly kind: 'missing'; readonly placeholder: Placeholder }
-  | { readonly kind: 'resolved'; readonly values: Values };
 
 /**
 What `add` does with one file, decided before anything is written: write the
@@ -69,7 +60,7 @@ export function add(options: AddOptions, context: Context): number {
     file,
     template: readTemplate(file),
   }));
-  const resolved = resolve(
+  const resolved = resolveValues(
     templates.flatMap(({ template }) => placeholderNames(template)),
     { ...manifest.values, ...options.values },
     context,
@@ -149,36 +140,14 @@ function decide(
       message: `Replaced ${file}, which differed from its template.`,
     };
   }
+  // A recorded copy that differs may be an edited one or a file that init
+  // kept, and the manifest cannot tell them apart (ADR 0010).
   const state =
     recorded === undefined
       ? 'already exists and differs from its template'
-      : 'has been edited since repo-kit wrote it';
+      : 'differs from its template and from the text repo-kit recorded for it';
   return {
     kind: 'refuse',
     message: `repo-kit: ${file} ${state}. Pass --force to replace it.`,
   };
-}
-
-/**
-Each value from the flags first, then from the manifest, then from what
-repo-kit can detect.
-*/
-function resolve(
-  names: readonly string[],
-  given: Values,
-  context: Context,
-): Resolved {
-  const values: Record<string, string> = { ...given };
-  for (const name of names) {
-    const placeholder = placeholders[name];
-    if (placeholder === undefined) {
-      throw new Error(`No placeholder is named {${name}}.`);
-    }
-    const value = values[name] ?? placeholder.detect(context);
-    if (value === undefined) {
-      return { kind: 'missing', placeholder };
-    }
-    values[name] = value;
-  }
-  return { kind: 'resolved', values };
 }
