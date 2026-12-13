@@ -1,5 +1,30 @@
 # @goodnight-dev/repo-kit
 
+## 0.3.0
+
+### Minor Changes
+
+- 7115255: Add the issue form templates, each worded for any
+  repository: a bug report, a feature request, and a task, with
+  `config.yml`, which turns blank issues off. Their labels, `bug`,
+  `enhancement`, and `task`, carry no quotes, so Prettier leaves the
+  forms as they are with either quote style. The task form's `task`
+  label has to exist in the repository, since GitHub skips a label
+  that does not.
+- a48243a: Add the pull request template, the first seeded template:
+  `repo-kit add` and `repo-kit init` write it once, and from then on
+  its text is the repository's own, so `repo-kit check` reports it
+  only when it is missing. `init` records a pull request template that
+  the repository already has as its own, and `repo-kit --help` lists
+  each template with its kind, synced or seeded.
+- d6c1a9b: Add the CODEOWNERS template, which asks the code owners to
+  review every pull request. `repo-kit add` and `repo-kit init` take
+  the owners from `--codeowners`, such as
+  `--codeowners "@user @org/team"`, or from the manifest once it
+  records them, and refuse without them, since nothing in a repository
+  says who should review it. Each owner has to be a user, a team, or
+  an email address.
+
 ## 0.2.0
 
 ### Minor Changes
