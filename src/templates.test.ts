@@ -8,7 +8,12 @@ import {
   render,
   type Values,
 } from './placeholders.ts';
-import { isTemplatePath, readTemplate, templatePaths } from './templates.ts';
+import {
+  isSeeded,
+  isTemplatePath,
+  readTemplate,
+  templatePaths,
+} from './templates.ts';
 
 /**
 The repository's root, where Prettier finds this repository's config.
@@ -53,6 +58,13 @@ describe('templates', () => {
   it('recognizes the path of each template, and no other', () => {
     expect(templatePaths.every((file) => isTemplatePath(file))).toBe(true);
     expect(isTemplatePath('README.md')).toBe(false);
+  });
+
+  it('seeds the pull request template, and syncs the rest', () => {
+    expect(templatePaths.filter((file) => isSeeded(file))).toStrictEqual([
+      '.github/PULL_REQUEST_TEMPLATE.md',
+    ]);
+    expect(isSeeded('README.md')).toBe(false);
   });
 
   it('formats at least one template with Prettier', () => {

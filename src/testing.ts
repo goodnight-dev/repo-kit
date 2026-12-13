@@ -1,5 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -131,8 +137,10 @@ export function temporaryRepository(): string {
 }
 
 /**
-Writes a file of a repository.
+Writes a file of a repository, and the folders it sits in.
 */
 export function writeText(root: string, file: string, text: string): void {
-  writeFileSync(path.join(root, file), text);
+  const target = path.join(root, file);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, text);
 }

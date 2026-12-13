@@ -14,6 +14,10 @@
       "template": ".gitattributes",
       "blob": "a8616303e20309c62f210ab7c7f5233dffe369b3"
     },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "template": ".github/PULL_REQUEST_TEMPLATE.md",
+      "blob": "a631d759d4e26bd8bb25c2bd53ca772ca53c1093"
+    },
     "CODE_OF_CONDUCT.md": {
       "template": "CODE_OF_CONDUCT.md",
       "blob": "664b0f9344d2ea06f433057e6e4c69b5eea3163e"

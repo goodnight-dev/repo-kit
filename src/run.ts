@@ -27,7 +27,14 @@ Commands:
                  repository already has, and record them all in
                  .repo-kit/manifest.json.
 
-Templates: .editorconfig, .gitattributes, CODE_OF_CONDUCT.md, LICENSE
+Templates:
+  .editorconfig                     synced
+  .gitattributes                    synced
+  .github/PULL_REQUEST_TEMPLATE.md  seeded
+  CODE_OF_CONDUCT.md                synced
+  LICENSE                           synced
+check compares a synced copy with its template. A seeded copy is the
+repository's own once written, so check only looks for it.
 
 Options for add and init:
   --holder <name>  The copyright holder. Default: the recorded value, or

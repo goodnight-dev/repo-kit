@@ -22,6 +22,8 @@ import {
 
 const ownLicense = 'A license of the repository’s own.\n';
 
+const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
+
 /**
 The repository's manifest, which the test has written.
 */
@@ -130,6 +132,34 @@ describe('repo-kit check', () => {
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout:
         '.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: missing\n',
+    });
+  });
+
+  it('passes a seeded copy, whatever its text', async () => {
+    const root = await repository();
+    await capture(['add', pullRequestTemplate], root);
+    writeText(
+      root,
+      pullRequestTemplate,
+      'A template of the repository’s own.\n',
+    );
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `.editorconfig: current\n${pullRequestTemplate}: seeded, so its text is the repository's own\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
+    });
+  });
+
+  it('fails on a seeded copy that is gone', async () => {
+    const root = await repository();
+    await capture(['add', pullRequestTemplate], root);
+    rmSync(path.join(root, pullRequestTemplate));
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
+      stdout: `.editorconfig: current\n${pullRequestTemplate}: missing\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
     });
   });
 

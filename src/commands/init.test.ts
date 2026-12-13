@@ -29,6 +29,10 @@ const licenseFile = 'LICENSE';
 
 const ownLicense = 'A license of the repository’s own.\n';
 
+const ownPullRequestTemplate = 'A template of the repository’s own.\n';
+
+const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
+
 const question = 'Go ahead? [y/N] ';
 
 /**
@@ -162,6 +166,35 @@ describe('repo-kit init', () => {
       })}${question}${outcomes(kept)}repo-kit check reports each kept file as different from its template.\n`,
     });
     expect(readManifest(root)).toHaveProperty('kind', 'read');
+  });
+
+  it('records a seeded file the repository has as its own', async () => {
+    const root = repository();
+    const texts = rendered();
+    writeText(root, pullRequestTemplate, ownPullRequestTemplate);
+
+    expect(await capture(['init'], root, 'y')).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${listing({
+        [pullRequestTemplate]:
+          "seeded, so init records it as the repository's own",
+      })}${question}${outcomes({
+        [pullRequestTemplate]: `Recorded ${pullRequestTemplate} as the repository's own, since it is seeded.`,
+      })}`,
+    });
+    expect(readText(root, pullRequestTemplate)).toBe(ownPullRequestTemplate);
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'files', pullRequestTemplate],
+      {
+        blob: blobId(texts[pullRequestTemplate] ?? ''),
+        template: pullRequestTemplate,
+      },
+    );
+    expect(await capture(['check'], root)).toHaveProperty(
+      'code',
+      exitCode.success,
+    );
   });
 
   it.each(['yes', ' Y '])('goes ahead on the answer %j', async (answer) => {

@@ -18,7 +18,7 @@ import {
   resolveValues,
   type Values,
 } from '../placeholders.ts';
-import { readTemplate, templatePaths } from '../templates.ts';
+import { isSeeded, readTemplate, templatePaths } from '../templates.ts';
 
 /**
 What `init` is asked to do.
@@ -50,11 +50,12 @@ type Plan =
 /**
 What `init` does with one template's file: write it where it is missing,
 record it where it matches the template, or keep it as it is where it differs.
-Each is recorded with the template's text (ADR 0010).
+A seeded file the repository has is its own, whatever its text, so `init`
+records it as it is. Each is recorded with the template's text (ADR 0010).
 */
 interface Step {
   readonly file: string;
-  readonly kind: 'keep' | 'record' | 'write';
+  readonly kind: 'keep' | 'own' | 'record' | 'write';
   /**
   The template's text, rendered with the repository's values.
   */
@@ -71,6 +72,8 @@ What `init` did with each file, in words.
 */
 const outcomes: Readonly<Record<Step['kind'], (file: string) => string>> = {
   keep: (file) => `Kept ${file}, which differs from its template.`,
+  own: (file) =>
+    `Recorded ${file} as the repository's own, since it is seeded.`,
   record: (file) => `Recorded ${file}, which already matches its template.`,
   write: (file) => `Wrote ${file}.`,
 };
@@ -80,6 +83,7 @@ Each step as `init` lists it before it asks.
 */
 const intents: Readonly<Record<Step['kind'], string>> = {
   keep: 'differs from its template, so init keeps it as it is',
+  own: "seeded, so init records it as the repository's own",
   record: 'already matches its template',
   write: 'missing, so init writes it from its template',
 };
@@ -210,6 +214,9 @@ function stepFor(file: string, text: string, root: string): Step {
   const target = path.join(root, file);
   if (!existsSync(target)) {
     return { file, kind: 'write', text };
+  }
+  if (isSeeded(file)) {
+    return { file, kind: 'own', text };
   }
   const doesMatch = blobId(readFileSync(target, 'utf8')) === blobId(text);
   return { file, kind: doesMatch ? 'record' : 'keep', text };

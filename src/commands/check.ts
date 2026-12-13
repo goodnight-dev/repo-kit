@@ -5,7 +5,7 @@ import { blobId } from '../blob.ts';
 import { type Context, exitCode } from '../context.ts';
 import { type Copy, manifestPath, readManifest } from '../manifest.ts';
 import { placeholderNames, render, type Values } from '../placeholders.ts';
-import { isTemplatePath, readTemplate } from '../templates.ts';
+import { isSeeded, isTemplatePath, readTemplate } from '../templates.ts';
 
 /**
 How one copy compares with its template.
@@ -25,6 +25,7 @@ interface Report {
 /**
 Reports how each recorded copy compares with its template, and fails when any
 copy is behind its template, missing, or different without a recorded reason.
+A seeded copy is the repository's own, so it fails only when it is missing.
 */
 export function check(context: Context): number {
   const read = readManifest(context.root);
@@ -66,6 +67,7 @@ export function check(context: Context): number {
 /**
 Compares a copy with its template, rendered with the recorded values. A copy
 that matches neither its template nor the text repo-kit wrote has been edited.
+A seeded copy is only looked for, since its text is the repository's own.
 */
 function compare(
   file: string,
@@ -79,6 +81,12 @@ function compare(
       text: `written from ${copy.template}, which is not a template in this release of repo-kit`,
     };
   }
+  const target = path.join(root, file);
+  if (isSeeded(copy.template)) {
+    return existsSync(target)
+      ? { failing: false, text: "seeded, so its text is the repository's own" }
+      : { failing: true, text: 'missing' };
+  }
   const template = readTemplate(copy.template);
   const unfilled = placeholderNames(template).find(
     (name) => values[name] === undefined,
@@ -89,7 +97,6 @@ function compare(
       text: `its template needs a value for {${unfilled}}, and the manifest has none`,
     };
   }
-  const target = path.join(root, file);
   if (!existsSync(target)) {
     return { failing: true, text: 'missing' };
   }
