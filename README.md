@@ -35,17 +35,22 @@ lists what it will do and asks first. `--yes` goes ahead without
 asking; without a terminal to ask at, as in CI, `init` writes nothing
 unless it has the flag. Run again, it brings in only the templates the
 manifest does not record, such as one that a newer release adds. In a
-clone of another repository, `init --yes --codeowners <owners>` and
-then `check` show how that repository differs from the templates.
+clone of another repository,
+`init --yes --codeowners <owners> --conduct <email>` and then `check`
+show how that repository differs from the templates.
 
 Some templates take values. The license takes the year and the
 copyright holder: `--year` and `--holder` give them to `init` and
 `add`, and without the flags, repo-kit takes the manifest's recorded
-values, or else the current year and git's `user.name`. CODEOWNERS
-takes the code owners, each a user, a team, or an email address, as in
-`--codeowners "@user @org/team"`. Nothing in a repository says who
-should review it, so only the flag or the manifest gives them, and
-without either, `init` and `add` stop and name the flag.
+values, or else the current year and git's `user.name`. Two values
+come only from a flag or the manifest. CODEOWNERS takes the code
+owners, each a user, a team, or an email address, as in
+`--codeowners "@user @org/team"`: nothing in a repository says who
+should review it. The code of conduct takes the address for conduct
+reports, as in `--conduct conduct@example.com`: repo-kit never reads
+it from git, since a git email address is often a personal one and a
+code of conduct is public. When values are missing, `init` and `add`
+write nothing and name each one with its flag.
 
 Each template is synced or seeded, and `repo-kit --help` lists which.
 A synced copy follows its template, and `check` compares the two. A

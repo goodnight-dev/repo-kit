@@ -27,13 +27,14 @@ const longValue = 100;
 
 /**
 The values at both ends of the lengths a repository can hold: a single
-character, after the `@` of a code owner, and longer than any line. The year
-always has four digits.
+character, after the `@` of a code owner and before the domain of an address,
+and longer than any line. The year always has four digits.
 */
 const samples: readonly Values[] = [
-  { codeowners: '@a', holder: 'A', year: '2026' },
+  { codeowners: '@a', conduct: 'a@b.c', holder: 'A', year: '2026' },
   {
     codeowners: `@${'a'.repeat(longValue)}`,
+    conduct: `${'a'.repeat(longValue)}@b.c`,
     holder: 'A'.repeat(longValue),
     year: '2026',
   },

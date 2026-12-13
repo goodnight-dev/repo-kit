@@ -11,6 +11,7 @@ import {
   writeManifest,
 } from '../manifest.ts';
 import {
+  missingValues,
   placeholderNames,
   render,
   resolveValues,
@@ -66,9 +67,8 @@ export function add(options: AddOptions, context: Context): number {
     context,
   );
   if (resolved.kind === 'missing') {
-    const { description, flag } = resolved.placeholder;
     context.output.stderr(
-      `repo-kit: nothing gives ${description}. Pass ${flag}.\n`,
+      `repo-kit: ${missingValues(resolved.placeholders)}\n`,
     );
     return exitCode.failure;
   }

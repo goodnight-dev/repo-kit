@@ -40,7 +40,14 @@ describe('repo-kit', () => {
 
   it('refuses to init without a terminal to ask at', () => {
     const root = temporaryRepository();
-    const values = ['--codeowners', '@ada', '--holder', 'Ada'];
+    const values = [
+      '--codeowners',
+      '@ada',
+      '--conduct',
+      'conduct@example.com',
+      '--holder',
+      'Ada',
+    ];
     const result = repositoryKit(root, 'init', ...values);
 
     expect(result.status).toBe(exitCode.usage);

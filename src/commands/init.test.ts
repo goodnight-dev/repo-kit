@@ -23,6 +23,8 @@ import {
 
 const codeowners = '@lovelace';
 
+const conduct = 'conduct@example.com';
+
 const holder = 'Ada Lovelace';
 
 const codeOfConductFile = 'CODE_OF_CONDUCT.md';
@@ -38,15 +40,22 @@ const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
 const question = 'Go ahead? [y/N] ';
 
 /**
-init's command line with the code owners, which nothing in a repository gives.
+init's command line with the code owners and the address for conduct reports,
+which nothing in a repository gives.
 */
-const initArguments: readonly string[] = ['init', '--codeowners', codeowners];
+const initArguments: readonly string[] = [
+  'init',
+  '--codeowners',
+  codeowners,
+  '--conduct',
+  conduct,
+];
 
 /**
-The values the tests' repositories give: the code owners on init's command
-line, git's user.name, and the year.
+The values the tests' repositories give: the code owners and the address for
+conduct reports on init's command line, git's user.name, and the year.
 */
-const testValues: Values = { codeowners, holder, year: testYear };
+const testValues: Values = { codeowners, conduct, holder, year: testYear };
 
 /**
 What init prints before it asks, in a repository where every file is missing
@@ -266,6 +275,7 @@ describe('repo-kit init', () => {
     const root = temporaryRepository();
     const values = {
       codeowners: '@hopper',
+      conduct: 'conduct@example.org',
       holder: 'Grace Hopper',
       year: '1952',
     };
@@ -298,13 +308,39 @@ describe('repo-kit init', () => {
     );
   });
 
-  it('refuses without the code owners, names the flag, and writes nothing', async () => {
+  it('refuses without the values it cannot detect, names each flag, and writes nothing', async () => {
     const root = repository();
 
     expect(await capture(['init', '--yes'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr:
-        'repo-kit: nothing gives the code owners. Pass --codeowners <owners>.\n',
+        'repo-kit: nothing gives the code owners or the address for conduct reports. Pass --codeowners <owners> and --conduct <email>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+  });
+
+  it('names every missing value in one run, in a repository without a user.name', async () => {
+    const root = temporaryRepository();
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the code owners, the address for conduct reports, or the copyright holder. Pass --codeowners <owners>, --conduct <email>, and --holder <name>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+  });
+
+  it('refuses without the address for conduct reports, names the flag, and writes nothing', async () => {
+    const root = repository();
+
+    expect(
+      await capture(['init', '--codeowners', codeowners, '--yes'], root),
+    ).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the address for conduct reports. Pass --conduct <email>.\n',
       stdout: '',
     });
     expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
@@ -326,6 +362,7 @@ describe('repo-kit init', () => {
     const root = repository();
     const values = {
       codeowners: '@hopper grace@example.com',
+      conduct: 'grace@example.com',
       holder: 'Grace Hopper',
       year: '1952',
     };
@@ -337,6 +374,8 @@ describe('repo-kit init', () => {
           '--yes',
           '--codeowners',
           values.codeowners,
+          '--conduct',
+          values.conduct,
           '--holder',
           values.holder,
           '--year',
@@ -370,6 +409,10 @@ describe('repo-kit init', () => {
     [
       ['--codeowners', 'lovelace'],
       '--codeowners needs each owner as @user, @org/team, or an email address, not "lovelace"',
+    ],
+    [
+      ['--conduct', 'conduct'],
+      '--conduct needs an email address, not "conduct"',
     ],
   ])('rejects init %j as a usage error', async (argv, message) => {
     const { code, stderr } = await capture(['init', ...argv], repository());
