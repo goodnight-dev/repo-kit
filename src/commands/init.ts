@@ -13,6 +13,7 @@ import {
   writeManifest,
 } from '../manifest.ts';
 import {
+  missingValues,
   placeholderNames,
   render,
   resolveValues,
@@ -195,11 +196,7 @@ function planOf(options: InitOptions, context: Context): Plan {
     context,
   );
   if (resolved.kind === 'missing') {
-    const { description, flag } = resolved.placeholder;
-    return {
-      kind: 'failed',
-      message: `nothing gives ${description}. Pass ${flag}.`,
-    };
+    return { kind: 'failed', message: missingValues(resolved.placeholders) };
   }
   const steps = templates.map(({ file, template }) =>
     stepFor(file, render(template, resolved.values), context.root),

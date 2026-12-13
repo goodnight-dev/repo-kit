@@ -23,11 +23,11 @@ export interface Placeholder {
 }
 
 /**
-A value for each placeholder a set of templates uses, or the first placeholder
-that nothing gives a value for.
+A value for each placeholder a set of templates uses, or every placeholder that
+nothing gives a value for.
 */
 export type Resolved =
-  | { readonly kind: 'missing'; readonly placeholder: Placeholder }
+  | { readonly kind: 'missing'; readonly placeholders: readonly Placeholder[] }
   | { readonly kind: 'resolved'; readonly values: Values };
 
 /**
@@ -65,6 +65,20 @@ export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
 };
 
 /**
+Why repo-kit cannot go on without some values, with the flags that give them,
+so that one run names them all.
+*/
+export function missingValues(missing: readonly Placeholder[]): string {
+  const descriptions = new Intl.ListFormat('en', {
+    type: 'disjunction',
+  }).format(missing.map(({ description }) => description));
+  const flags = new Intl.ListFormat('en', { type: 'conjunction' }).format(
+    missing.map(({ flag }) => flag),
+  );
+  return `nothing gives ${descriptions}. Pass ${flags}.`;
+}
+
+/**
 The values for the placeholders named: each from the values given, such as
 the flags over the recorded values, or else from what repo-kit can detect. The
 result also keeps every value given.
@@ -75,18 +89,23 @@ export function resolveValues(
   context: Context,
 ): Resolved {
   const values: Record<string, string> = { ...given };
-  for (const name of names) {
+  const missing: Placeholder[] = [];
+  const unique = new Set(names);
+  for (const name of unique) {
     const placeholder = placeholders[name];
     if (placeholder === undefined) {
       throw new Error(`No placeholder is named {${name}}.`);
     }
     const value = values[name] ?? placeholder.detect?.(context);
     if (value === undefined) {
-      return { kind: 'missing', placeholder };
+      missing.push(placeholder);
+    } else {
+      values[name] = value;
     }
-    values[name] = value;
   }
-  return { kind: 'resolved', values };
+  return missing.length > 0
+    ? { kind: 'missing', placeholders: missing }
+    : { kind: 'resolved', values };
 }
 
 /**

@@ -298,6 +298,21 @@ describe('repo-kit add', () => {
     expect(() => readText(root, codeOfConductFile)).toThrow('ENOENT');
   });
 
+  it('names every value the templates need and nothing gives, and writes nothing', async () => {
+    const root = repository();
+
+    expect(
+      await capture(['add', codeownersFile, codeOfConductFile], root),
+    ).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the code owners or the address for conduct reports. Pass --codeowners <owners> and --conduct <email>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+    expect(() => readText(root, codeOfConductFile)).toThrow('ENOENT');
+  });
+
   it('takes recorded values before what it detects', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };

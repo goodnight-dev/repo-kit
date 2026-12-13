@@ -308,13 +308,25 @@ describe('repo-kit init', () => {
     );
   });
 
-  it('refuses without the code owners, names the flag, and writes nothing', async () => {
+  it('refuses without the values it cannot detect, names each flag, and writes nothing', async () => {
     const root = repository();
 
     expect(await capture(['init', '--yes'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr:
-        'repo-kit: nothing gives the code owners. Pass --codeowners <owners>.\n',
+        'repo-kit: nothing gives the code owners or the address for conduct reports. Pass --codeowners <owners> and --conduct <email>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+  });
+
+  it('names every missing value in one run, in a repository without a user.name', async () => {
+    const root = temporaryRepository();
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the code owners, the address for conduct reports, or the copyright holder. Pass --codeowners <owners>, --conduct <email>, and --holder <name>.\n',
       stdout: '',
     });
     expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
