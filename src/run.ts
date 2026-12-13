@@ -44,6 +44,8 @@ repository's own once written, so check only looks for it.
 Options for add and init:
   --codeowners <owners>  The code owners of every path, such as
                          "@user @org/team". Default: the recorded value.
+  --conduct <email>      The address for conduct reports, such as
+                         conduct@example.com. Default: the recorded value.
   --holder <name>        The copyright holder. Default: the recorded value,
                          or git's user.name.
   --year <year>          The year. Default: the recorded value, or this year.
@@ -100,6 +102,7 @@ The options as parseArgs returns them.
 */
 interface Flags {
   readonly codeowners?: string | undefined;
+  readonly conduct?: string | undefined;
   readonly force?: boolean | undefined;
   readonly help?: boolean | undefined;
   readonly holder?: string | undefined;
@@ -118,13 +121,15 @@ type Given =
 /**
 An option that only some commands take.
 */
-type OptionName = 'codeowners' | 'force' | 'holder' | 'year' | 'yes';
+type OptionName =
+  'codeowners' | 'conduct' | 'force' | 'holder' | 'year' | 'yes';
 
 /**
 The commands that take each option.
 */
 const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
   codeowners: ['add', 'init'],
+  conduct: ['add', 'init'],
   force: ['add'],
   holder: ['add', 'init'],
   year: ['add', 'init'],
@@ -133,6 +138,7 @@ const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
 
 const optionNames: readonly OptionName[] = [
   'codeowners',
+  'conduct',
   'force',
   'holder',
   'year',
@@ -144,6 +150,12 @@ A code owner as GitHub reads one in CODEOWNERS: a user, such as `@octocat`; a
 team, such as `@octo-org/docs`; or an email address.
 */
 const ownerPattern = /^(?:@[\w\-]+(?:\/[\w.\-]+)?|[^\s@]+@[^\s@]+)$/v;
+
+/**
+An email address that a Markdown link can hold as it is: a local part of
+letters, digits, and `._%+-`, then a domain with at least one dot.
+*/
+const addressPattern = /^[\w.%+\-]+@[a-z\d\-]+(?:\.[a-z\d\-]+)+$/iv;
 
 /**
 A year, as four digits.
@@ -257,6 +269,22 @@ function contextOf(output: Output, environment: Environment): Context {
 }
 
 /**
+The address for conduct reports that `--conduct` gives, or why it cannot give
+one.
+*/
+function givenAddress(text: string | undefined): Given {
+  if (text === undefined) {
+    return { kind: 'given', values: {} };
+  }
+  return addressPattern.test(text)
+    ? { kind: 'given', values: { conduct: text } }
+    : {
+        kind: 'invalid',
+        message: `--conduct needs an email address, not "${text}"`,
+      };
+}
+
+/**
 The code owners that `--codeowners` gives, with one space between each, or why
 it cannot give them.
 */
@@ -279,12 +307,16 @@ function givenOwners(text: string | undefined): Given {
 }
 
 /**
-The values that `--codeowners`, `--holder`, and `--year` give.
+The values that `--codeowners`, `--conduct`, `--holder`, and `--year` give.
 */
 function givenValues(flags: Flags): Given {
   const owners = givenOwners(flags.codeowners);
   if (owners.kind === 'invalid') {
     return owners;
+  }
+  const address = givenAddress(flags.conduct);
+  if (address.kind === 'invalid') {
+    return address;
   }
   if (flags.holder?.trim() === '') {
     return { kind: 'invalid', message: '--holder needs a name' };
@@ -299,6 +331,7 @@ function givenValues(flags: Flags): Given {
     kind: 'given',
     values: {
       ...owners.values,
+      ...address.values,
       ...(flags.holder !== undefined && { holder: flags.holder }),
       ...(flags.year !== undefined && { year: flags.year }),
     },
@@ -364,6 +397,7 @@ function parse(argv: readonly string[]): Command {
       args: [...argv],
       options: {
         codeowners: { type: 'string' },
+        conduct: { type: 'string' },
         force: { type: 'boolean' },
         help: { short: 'h', type: 'boolean' },
         holder: { type: 'string' },

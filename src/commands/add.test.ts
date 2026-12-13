@@ -21,6 +21,8 @@ import {
   writeText,
 } from '../testing.ts';
 
+const codeOfConductFile = 'CODE_OF_CONDUCT.md';
+
 const codeownersFile = '.github/CODEOWNERS';
 
 const holder = 'Ada Lovelace';
@@ -78,7 +80,15 @@ describe('repo-kit add', () => {
   it('writes several templates at once, each once', async () => {
     const root = repository();
     const result = await capture(
-      ['add', 'LICENSE', '.editorconfig', 'LICENSE', 'CODE_OF_CONDUCT.md'],
+      [
+        'add',
+        'LICENSE',
+        '.editorconfig',
+        'LICENSE',
+        codeOfConductFile,
+        '--conduct',
+        'conduct@example.com',
+      ],
       root,
     );
 
@@ -252,6 +262,42 @@ describe('repo-kit add', () => {
     expect(() => readText(root, codeownersFile)).toThrow('ENOENT');
   });
 
+  it('writes the address for conduct reports from --conduct, and records it', async () => {
+    const root = repository();
+    const address = 'conduct@example.com';
+
+    expect(
+      await capture(['add', codeOfConductFile, '--conduct', address], root),
+    ).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `Wrote ${codeOfConductFile}.\n`,
+    });
+    expect(readText(root, codeOfConductFile)).toBe(
+      render(readTemplate(codeOfConductFile), { conduct: address }),
+    );
+    expect(readText(root, codeOfConductFile)).toContain(
+      `\n\n[${address}](mailto:${address})\n\n`,
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'values', 'conduct'],
+      address,
+    );
+  });
+
+  it('refuses without the address for conduct reports, names the flag, and writes nothing', async () => {
+    const root = repository();
+
+    expect(await capture(['add', codeOfConductFile], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the address for conduct reports. Pass --conduct <email>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+    expect(() => readText(root, codeOfConductFile)).toThrow('ENOENT');
+  });
+
   it('takes recorded values before what it detects', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
@@ -294,6 +340,19 @@ describe('repo-kit add', () => {
     [
       ['LICENSE', '--codeowners', '@ada,@grace'],
       '--codeowners needs each owner as @user, @org/team, or an email address, not "@ada,@grace"',
+    ],
+    [['LICENSE', '--conduct', ''], '--conduct needs an email address, not ""'],
+    [
+      ['LICENSE', '--conduct', 'conduct'],
+      '--conduct needs an email address, not "conduct"',
+    ],
+    [
+      ['LICENSE', '--conduct', 'conduct@localhost'],
+      '--conduct needs an email address, not "conduct@localhost"',
+    ],
+    [
+      ['LICENSE', '--conduct', 'con)duct@example.com'],
+      '--conduct needs an email address, not "con)duct@example.com"',
     ],
     [['LICENSE', '--yes'], '--yes applies only to init'],
   ])('rejects add %j as a usage error', async (argv, message) => {

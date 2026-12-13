@@ -53,7 +53,14 @@ async function repository(): Promise<string> {
   const root = temporaryRepository();
   git(root, 'config', 'user.name', 'Ada Lovelace');
   await capture(
-    ['add', '.editorconfig', 'CODE_OF_CONDUCT.md', 'LICENSE'],
+    [
+      'add',
+      '.editorconfig',
+      'CODE_OF_CONDUCT.md',
+      'LICENSE',
+      '--conduct',
+      'conduct@example.com',
+    ],
     root,
   );
   return root;
@@ -182,6 +189,9 @@ describe('repo-kit check', () => {
 
     expect(result.code).toBe(exitCode.failure);
     expect(result.stdout).toContain(
+      'CODE_OF_CONDUCT.md: its template needs a value for {conduct}, and the manifest has none\n',
+    );
+    expect(result.stdout).toContain(
       'LICENSE: its template needs a value for {holder}, and the manifest has none\n',
     );
   });
@@ -221,6 +231,10 @@ describe('repo-kit check', () => {
     [['--force'], '--force applies only to add'],
     [['--year', '2026'], '--year applies only to add and init'],
     [['--codeowners', '@ada'], '--codeowners applies only to add and init'],
+    [
+      ['--conduct', 'conduct@example.com'],
+      '--conduct applies only to add and init',
+    ],
     [['--yes'], '--yes applies only to init'],
   ])('rejects check %j as a usage error', async (argv, message) => {
     const result = await capture(['check', ...argv], temporaryRepository());

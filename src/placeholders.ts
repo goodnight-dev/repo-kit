@@ -45,6 +45,13 @@ export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
     description: 'the code owners',
     flag: '--codeowners <owners>',
   },
+  // A git email address is often a personal one, and a code of conduct is
+  // public, so the address for conduct reports comes only from a flag or from
+  // the manifest.
+  conduct: {
+    description: 'the address for conduct reports',
+    flag: '--conduct <email>',
+  },
   holder: {
     description: 'the copyright holder',
     detect: (context) => username(context.root),
