@@ -10,6 +10,10 @@
       "template": ".editorconfig",
       "blob": "933e8c8697d6237257de0f05eac10a2f64125835"
     },
+    ".gitattributes": {
+      "template": ".gitattributes",
+      "blob": "a8616303e20309c62f210ab7c7f5233dffe369b3"
+    },
     "CODE_OF_CONDUCT.md": {
       "template": "CODE_OF_CONDUCT.md",
       "blob": "664b0f9344d2ea06f433057e6e4c69b5eea3163e"

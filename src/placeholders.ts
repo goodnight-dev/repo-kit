@@ -22,6 +22,14 @@ export interface Placeholder {
 }
 
 /**
+A value for each placeholder a set of templates uses, or the first placeholder
+that nothing gives a value for.
+*/
+export type Resolved =
+  | { readonly kind: 'missing'; readonly placeholder: Placeholder }
+  | { readonly kind: 'resolved'; readonly values: Values };
+
+/**
 The values a repository fills in, each by the name its placeholder uses.
 */
 export type Values = Readonly<Record<string, string>>;
@@ -41,6 +49,31 @@ export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
     flag: '--year <year>',
   },
 };
+
+/**
+The values for the placeholders named: each from the values given, such as
+the flags over the recorded values, or else from what repo-kit can detect. The
+result also keeps every value given.
+*/
+export function resolveValues(
+  names: readonly string[],
+  given: Values,
+  context: Context,
+): Resolved {
+  const values: Record<string, string> = { ...given };
+  for (const name of names) {
+    const placeholder = placeholders[name];
+    if (placeholder === undefined) {
+      throw new Error(`No placeholder is named {${name}}.`);
+    }
+    const value = values[name] ?? placeholder.detect(context);
+    if (value === undefined) {
+      return { kind: 'missing', placeholder };
+    }
+    values[name] = value;
+  }
+  return { kind: 'resolved', values };
+}
 
 /**
 A placeholder in a template's text: a name in lowercase letters between

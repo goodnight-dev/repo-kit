@@ -37,4 +37,15 @@ describe('repo-kit', () => {
     expect(readText(root, 'LICENSE')).toContain(`Copyright (c) ${year} Ada\n`);
     expect(repositoryKit(root, 'check').stdout).toBe('LICENSE: current\n');
   });
+
+  it('refuses to init without a terminal to ask at', () => {
+    const root = temporaryRepository();
+    const result = repositoryKit(root, 'init', '--holder', 'Ada');
+
+    expect(result.status).toBe(exitCode.usage);
+    expect(result.stderr).toContain('Pass --yes to go ahead without asking.');
+    expect(repositoryKit(root, 'init', '--holder', 'Ada', '--yes').status).toBe(
+      exitCode.success,
+    );
+  });
 });

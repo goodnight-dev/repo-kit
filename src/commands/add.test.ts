@@ -47,10 +47,10 @@ function repository(): string {
 }
 
 describe('repo-kit add', () => {
-  it('writes the license with the year and git user.name, and records it', () => {
+  it('writes the license with the year and git user.name, and records it', async () => {
     const root = repository();
 
-    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: 'Wrote LICENSE.\n',
@@ -73,9 +73,9 @@ describe('repo-kit add', () => {
     });
   });
 
-  it('writes several templates at once, each once', () => {
+  it('writes several templates at once, each once', async () => {
     const root = repository();
-    const result = capture(
+    const result = await capture(
       ['add', 'LICENSE', '.editorconfig', 'LICENSE', 'CODE_OF_CONDUCT.md'],
       root,
     );
@@ -86,11 +86,11 @@ describe('repo-kit add', () => {
     expect(readText(root, '.editorconfig')).toBe(readTemplate('.editorconfig'));
   });
 
-  it('records a file that already matches its template', () => {
+  it('records a file that already matches its template', async () => {
     const root = repository();
     writeText(root, 'LICENSE', license());
 
-    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: 'Recorded LICENSE, which already matches its template.\n',
@@ -101,7 +101,7 @@ describe('repo-kit add', () => {
     );
   });
 
-  it('replaces an unedited copy of an earlier version of the template', () => {
+  it('replaces an unedited copy of an earlier version of the template', async () => {
     const root = repository();
     const earlier = 'The license, as an earlier release wrote it.\n';
     writeText(root, 'LICENSE', earlier);
@@ -112,53 +112,68 @@ describe('repo-kit add', () => {
       },
     });
 
-    expect(capture(['add', 'LICENSE'], root).stdout).toBe(
+    expect(await capture(['add', 'LICENSE'], root)).toHaveProperty(
+      'stdout',
       'Replaced LICENSE, an unedited copy of an earlier version of its template.\n',
     );
     expect(readText(root, 'LICENSE')).toBe(license());
   });
 
   it.each([
-    ['a file it did not write', 'already exists and differs from its template'],
-    ['an edited copy', 'has been edited since repo-kit wrote it'],
-  ])('refuses to replace %s, and writes nothing', (_kind, state) => {
-    const root = repository();
-    const edited = 'A license of the repository’s own.\n';
-    writeText(root, 'LICENSE', edited);
-    if (state.startsWith('has been edited')) {
-      writeManifest(root, {
-        ...emptyManifest,
-        files: {
-          [licenseFile]: { blob: blobId(license()), template: licenseFile },
-        },
+    [
+      'a file it did not write',
+      false,
+      'already exists and differs from its template',
+    ],
+    [
+      'an edited or kept copy',
+      true,
+      'differs from its template and from the text repo-kit recorded for it',
+    ],
+  ])(
+    'refuses to replace %s, and writes nothing',
+    async (_kind, recorded, state) => {
+      const root = repository();
+      const edited = 'A license of the repository’s own.\n';
+      writeText(root, 'LICENSE', edited);
+      if (recorded) {
+        writeManifest(root, {
+          ...emptyManifest,
+          files: {
+            [licenseFile]: { blob: blobId(license()), template: licenseFile },
+          },
+        });
+      }
+      const manifest = readManifest(root);
+
+      expect(
+        await capture(['add', '.editorconfig', 'LICENSE'], root),
+      ).toStrictEqual({
+        code: exitCode.failure,
+        stderr: `repo-kit: LICENSE ${state}. Pass --force to replace it.\n`,
+        stdout: '',
       });
-    }
-    const manifest = readManifest(root);
+      expect(readText(root, 'LICENSE')).toBe(edited);
+      expect(readManifest(root)).toStrictEqual(manifest);
+      expect(() => readText(root, '.editorconfig')).toThrow('ENOENT');
+    },
+  );
 
-    expect(capture(['add', '.editorconfig', 'LICENSE'], root)).toStrictEqual({
-      code: exitCode.failure,
-      stderr: `repo-kit: LICENSE ${state}. Pass --force to replace it.\n`,
-      stdout: '',
-    });
-    expect(readText(root, 'LICENSE')).toBe(edited);
-    expect(readManifest(root)).toStrictEqual(manifest);
-    expect(() => readText(root, '.editorconfig')).toThrow('ENOENT');
-  });
-
-  it('replaces any file with --force', () => {
+  it('replaces any file with --force', async () => {
     const root = repository();
     writeText(root, 'LICENSE', 'A license of the repository’s own.\n');
 
-    expect(capture(['add', '--force', 'LICENSE'], root).stdout).toBe(
+    expect(await capture(['add', '--force', 'LICENSE'], root)).toHaveProperty(
+      'stdout',
       'Replaced LICENSE, which differed from its template.\n',
     );
     expect(readText(root, 'LICENSE')).toBe(license());
   });
 
-  it('refuses without a copyright holder, and names the flag', () => {
+  it('refuses without a copyright holder, and names the flag', async () => {
     const root = temporaryRepository();
 
-    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr:
         'repo-kit: nothing gives the copyright holder. Pass --holder <name>.\n',
@@ -167,44 +182,47 @@ describe('repo-kit add', () => {
     expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
   });
 
-  it('takes values from flags first, and records them', () => {
+  it('takes values from flags first, and records them', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
 
     expect(
-      capture(
+      await capture(
         ['add', 'LICENSE', '--holder', values.holder, '--year', values.year],
         root,
-      ).code,
-    ).toBe(exitCode.success);
+      ),
+    ).toHaveProperty('code', exitCode.success);
     expect(readText(root, 'LICENSE')).toBe(license(values));
     expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
   });
 
-  it('takes recorded values before what it detects', () => {
+  it('takes recorded values before what it detects', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
     writeManifest(root, { ...emptyManifest, values });
-    capture(['add', 'LICENSE'], root);
+    await capture(['add', 'LICENSE'], root);
 
     expect(readText(root, 'LICENSE')).toBe(license(values));
   });
 
-  it('writes at the root of the repository it runs in', () => {
+  it('writes at the root of the repository it runs in', async () => {
     const root = repository();
     const folder = path.join(root, 'docs');
     mkdirSync(folder);
 
-    expect(capture(['add', 'LICENSE'], folder).code).toBe(exitCode.success);
+    expect(await capture(['add', 'LICENSE'], folder)).toHaveProperty(
+      'code',
+      exitCode.success,
+    );
     expect(readText(root, 'LICENSE')).toBe(license());
   });
 
-  it('refuses to work with a manifest it cannot read', () => {
+  it('refuses to work with a manifest it cannot read', async () => {
     const root = repository();
     writeManifest(root, emptyManifest);
     writeText(root, manifestPath, '{}\n');
 
-    expect(capture(['add', 'LICENSE'], root)).toStrictEqual({
+    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr: `repo-kit: ${manifestPath} needs "version": 1.\n`,
       stdout: '',
@@ -216,8 +234,9 @@ describe('repo-kit add', () => {
     [['README.md'], 'no template is written to "README.md"'],
     [['LICENSE', '--year', '26'], '--year needs four digits, not "26"'],
     [['LICENSE', '--holder', ' '], '--holder needs a name'],
-  ])('rejects add %j as a usage error', (argv, message) => {
-    const result = capture(['add', ...argv], repository());
+    [['LICENSE', '--yes'], '--yes applies only to init'],
+  ])('rejects add %j as a usage error', async (argv, message) => {
+    const result = await capture(['add', ...argv], repository());
 
     expect(result.code).toBe(exitCode.usage);
     const expected = `repo-kit: ${message}\n`;

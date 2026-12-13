@@ -47,16 +47,19 @@ function record(root: string, file: string, copy: Copy): void {
 /**
 A repository with the three templates written and recorded.
 */
-function repository(): string {
+async function repository(): Promise<string> {
   const root = temporaryRepository();
   git(root, 'config', 'user.name', 'Ada Lovelace');
-  capture(['add', '.editorconfig', 'CODE_OF_CONDUCT.md', 'LICENSE'], root);
+  await capture(
+    ['add', '.editorconfig', 'CODE_OF_CONDUCT.md', 'LICENSE'],
+    root,
+  );
   return root;
 }
 
 describe('repo-kit check', () => {
-  it('reports each copy as current', () => {
-    expect(capture(['check'], repository())).toStrictEqual({
+  it('reports each copy as current', async () => {
+    expect(await capture(['check'], await repository())).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout:
@@ -64,13 +67,13 @@ describe('repo-kit check', () => {
     });
   });
 
-  it('fails on an unedited copy of an earlier version of its template', () => {
-    const root = repository();
+  it('fails on an unedited copy of an earlier version of its template', async () => {
+    const root = await repository();
     const earlier = 'An earlier version of the license.\n';
     writeText(root, 'LICENSE', earlier);
     record(root, 'LICENSE', { blob: blobId(earlier), template: 'LICENSE' });
 
-    expect(capture(['check'], root)).toStrictEqual({
+    expect(await capture(['check'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout:
@@ -78,12 +81,12 @@ describe('repo-kit check', () => {
     });
   });
 
-  it('fails on edited copies with no reason recorded', () => {
-    const root = repository();
+  it('fails on edited copies with no reason recorded', async () => {
+    const root = await repository();
     writeText(root, 'LICENSE', ownLicense);
     writeText(root, '.editorconfig', 'root = true\n');
 
-    expect(capture(['check'], root)).toStrictEqual({
+    expect(await capture(['check'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 2 copies are out of step with the templates.\n',
       stdout:
@@ -91,8 +94,8 @@ describe('repo-kit check', () => {
     });
   });
 
-  it('passes an edited copy with a recorded reason', () => {
-    const root = repository();
+  it('passes an edited copy with a recorded reason', async () => {
+    const root = await repository();
     const written = manifestOf(root).files['LICENSE'];
     if (written === undefined) {
       throw new Error('The test repository did not record LICENSE.');
@@ -101,26 +104,28 @@ describe('repo-kit check', () => {
     writeText(root, 'LICENSE', ownLicense);
     record(root, 'LICENSE', { ...written, reason });
 
-    expect(capture(['check'], root)).toStrictEqual({
+    expect(await capture(['check'], root)).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: different from its template, for a recorded reason: ${reason}\n`,
     });
   });
 
-  it('reads a checkout with CRLF line endings as current', () => {
-    const root = repository();
+  it('reads a checkout with CRLF line endings as current', async () => {
+    const root = await repository();
     const license = readText(root, 'LICENSE');
     writeText(root, 'LICENSE', license.replaceAll('\n', '\r\n'));
 
-    expect(capture(['check'], root).stdout).toContain('LICENSE: current\n');
+    const { stdout } = await capture(['check'], root);
+
+    expect(stdout).toContain('LICENSE: current\n');
   });
 
-  it('fails on a recorded copy that is gone', () => {
-    const root = repository();
+  it('fails on a recorded copy that is gone', async () => {
+    const root = await repository();
     rmSync(path.join(root, 'LICENSE'));
 
-    expect(capture(['check'], root)).toStrictEqual({
+    expect(await capture(['check'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout:
@@ -128,11 +133,11 @@ describe('repo-kit check', () => {
     });
   });
 
-  it('fails on a copy of a template this release does not have', () => {
-    const root = repository();
+  it('fails on a copy of a template this release does not have', async () => {
+    const root = await repository();
     writeText(root, 'NOTICE', 'A notice.\n');
     record(root, 'NOTICE', { blob: blobId('A notice.\n'), template: 'NOTICE' });
-    const result = capture(['check'], root);
+    const result = await capture(['check'], root);
 
     expect(result.code).toBe(exitCode.failure);
     expect(result.stdout).toContain(
@@ -140,10 +145,10 @@ describe('repo-kit check', () => {
     );
   });
 
-  it('fails when the manifest has no value for a placeholder', () => {
-    const root = repository();
+  it('fails when the manifest has no value for a placeholder', async () => {
+    const root = await repository();
     writeManifest(root, { ...manifestOf(root), values: { year: '2026' } });
-    const result = capture(['check'], root);
+    const result = await capture(['check'], root);
 
     expect(result.code).toBe(exitCode.failure);
     expect(result.stdout).toContain(
@@ -151,30 +156,30 @@ describe('repo-kit check', () => {
     );
   });
 
-  it('fails without a manifest, and says how to start one', () => {
-    expect(capture(['check'], temporaryRepository())).toStrictEqual({
+  it('fails without a manifest, and says how to start one', async () => {
+    expect(await capture(['check'], temporaryRepository())).toStrictEqual({
       code: exitCode.failure,
-      stderr: `repo-kit: no manifest at ${manifestPath}. repo-kit add <file> starts one.\n`,
+      stderr: `repo-kit: no manifest at ${manifestPath}. repo-kit init starts one.\n`,
       stdout: '',
     });
   });
 
-  it('fails on a manifest it cannot read', () => {
-    const root = repository();
+  it('fails on a manifest it cannot read', async () => {
+    const root = await repository();
     writeText(root, manifestPath, '{"version": 1, "files": {}}\n');
 
-    expect(capture(['check'], root)).toStrictEqual({
+    expect(await capture(['check'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr: `repo-kit: ${manifestPath} needs "values", an object of strings.\n`,
       stdout: '',
     });
   });
 
-  it('passes a manifest that records no copies', () => {
+  it('passes a manifest that records no copies', async () => {
     const root = temporaryRepository();
     writeManifest(root, emptyManifest);
 
-    expect(capture(['check'], root)).toStrictEqual({
+    expect(await capture(['check'], root)).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${manifestPath} records no copies.\n`,
@@ -184,9 +189,10 @@ describe('repo-kit check', () => {
   it.each([
     [['LICENSE'], 'check takes no files'],
     [['--force'], '--force applies only to add'],
-    [['--year', '2026'], '--year applies only to add'],
-  ])('rejects check %j as a usage error', (argv, message) => {
-    const result = capture(['check', ...argv], temporaryRepository());
+    [['--year', '2026'], '--year applies only to add and init'],
+    [['--yes'], '--yes applies only to init'],
+  ])('rejects check %j as a usage error', async (argv, message) => {
+    const result = await capture(['check', ...argv], temporaryRepository());
 
     expect(result.code).toBe(exitCode.usage);
     expect(result.stderr.startsWith(`repo-kit: ${message}\n`)).toBe(true);

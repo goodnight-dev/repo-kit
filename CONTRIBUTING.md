@@ -186,6 +186,13 @@ repository. A git hook that runs in a linked worktree sets `GIT_DIR`,
 and without that guard, git in a test run by the pre-push hook would
 work on this repository's own `.git`.
 
+A test runs a command with `capture()`, from the same file, which
+returns the exit code and what the command wrote. Given an answer,
+`capture()` runs the command at a terminal where that answer is typed
+in reply to its question, and the question goes to standard output, as
+at a real terminal. Without one, standard input is not a terminal, as
+in CI.
+
 `pnpm test` also measures how much of the package's code the tests
 run, and fails when it falls below the thresholds in
 `vitest.config.ts`. They started at what the tests covered when the
@@ -210,7 +217,9 @@ in step; commit the copy and `.repo-kit/manifest.json` with the
 template, since `pnpm check:copies` fails until they match. A new
 template also goes in `templatePaths` in `src/templates.ts`, in the
 usage text in `src/run.ts`, and in the published files in
-`scripts/check-package.ts`.
+`scripts/check-package.ts`, and `node src/cli.ts add <file>` writes
+this repository's copy, with `--force` where the repository already
+has its own version of the file.
 
 ## Releases
 

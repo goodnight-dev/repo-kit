@@ -2,11 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { devNull, tmpdir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { Readable, Writable } from 'node:stream';
 import { onTestFinished, vi } from 'vitest';
 
 import type { Output } from './context.ts';
 
 import { run } from './run.ts';
+import { terminalOf } from './terminal.ts';
 
 /**
 What a run of the command wrote, and its exit code.
@@ -24,12 +27,16 @@ on the clock.
 export const testYear = '2026';
 
 /**
-Runs the command in a directory and collects what it writes.
+Runs the command in a directory and collects what it writes. With an answer,
+the command runs at a terminal where the answer is typed to any question, and
+the question goes to standard output, as at a real terminal; without one,
+standard input is not a terminal.
 */
-export function capture(
+export async function capture(
   argv: readonly string[],
   directory: string = process.cwd(),
-): Result {
+  answer?: string,
+): Promise<Result> {
   let stderr = '';
   let stdout = '';
   const output: Output = {
@@ -40,7 +47,25 @@ export function capture(
       stdout += text;
     },
   };
-  const code = run(argv, output, { directory, year: testYear });
+  const terminal =
+    answer === undefined
+      ? undefined
+      : terminalOf(() =>
+          createInterface({
+            input: Readable.from([`${answer}\n`]),
+            output: new Writable({
+              write: (chunk, _encoding, done) => {
+                stdout += String(chunk);
+                done();
+              },
+            }),
+          }),
+        );
+  const code = await run(argv, output, {
+    directory,
+    terminal,
+    year: testYear,
+  });
   return { code, stderr, stdout };
 }
 

@@ -13,6 +13,7 @@ repository's root. A template lives at the same path under `templates/`.
 */
 export const templatePaths: readonly string[] = [
   '.editorconfig',
+  '.gitattributes',
   'CODE_OF_CONDUCT.md',
   'LICENSE',
 ];
