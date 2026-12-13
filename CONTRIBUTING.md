@@ -212,14 +212,18 @@ each template with the shortest and the longest values and runs
 Prettier on the result.
 
 This repository applies the templates to itself. After a change to a
-template, `node src/cli.ts add <file>` brings this repository's copy
-in step; commit the copy and `.repo-kit/manifest.json` with the
+synced template, `node src/cli.ts add <file>` brings this repository's
+copy in step; commit the copy and `.repo-kit/manifest.json` with the
 template, since `pnpm check:copies` fails until they match. A new
-template also goes in `templatePaths` in `src/templates.ts`, in the
-usage text in `src/run.ts`, and in the published files in
-`scripts/check-package.ts`, and `node src/cli.ts add <file>` writes
+template also goes in `templates` in `src/templates.ts`, with its
+kind: synced, when every repository keeps to its text, or seeded, when
+it is a starting point that each repository makes its own
+([ADR 0002](docs/decisions/0002-update-unchanged-files-only.md)). It
+goes in the usage text in `src/run.ts` and in the published files in
+`scripts/check-package.ts` too. `node src/cli.ts add <file>` writes
 this repository's copy, with `--force` where the repository already
-has its own version of the file.
+has its own version of a synced file, and `node src/cli.ts init --yes`
+records a seeded file that the repository already has as its own.
 
 ## Releases
 

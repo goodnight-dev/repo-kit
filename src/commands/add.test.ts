@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -20,6 +20,8 @@ import {
   testYear,
   writeText,
 } from '../testing.ts';
+
+const codeownersFile = '.github/CODEOWNERS';
 
 const holder = 'Ada Lovelace';
 
@@ -196,6 +198,60 @@ describe('repo-kit add', () => {
     expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
   });
 
+  it('writes the code owners from --codeowners, and records them', async () => {
+    const root = repository();
+    const owners = '@ada @octo-org/docs grace@example.com';
+
+    expect(
+      await capture(
+        [
+          'add',
+          codeownersFile,
+          '--codeowners',
+          ` ${owners.replaceAll(' ', '  ')} `,
+        ],
+        root,
+      ),
+    ).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `Wrote ${codeownersFile}.\n`,
+    });
+    expect(readText(root, codeownersFile)).toBe(
+      render(readTemplate(codeownersFile), { codeowners: owners }),
+    );
+    expect(readText(root, codeownersFile)).toContain(`\n* ${owners}\n`);
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'values', 'codeowners'],
+      owners,
+    );
+  });
+
+  it('takes the code owners from the manifest once recorded', async () => {
+    const root = repository();
+    await capture(['add', codeownersFile, '--codeowners', '@ada'], root);
+    rmSync(path.join(root, codeownersFile));
+
+    expect(await capture(['add', codeownersFile], root)).toHaveProperty(
+      'code',
+      exitCode.success,
+    );
+    expect(readText(root, codeownersFile)).toContain('\n* @ada\n');
+  });
+
+  it('refuses without the code owners, names the flag, and writes nothing', async () => {
+    const root = repository();
+
+    expect(await capture(['add', codeownersFile], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the code owners. Pass --codeowners <owners>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+    expect(() => readText(root, codeownersFile)).toThrow('ENOENT');
+  });
+
   it('takes recorded values before what it detects', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
@@ -234,6 +290,11 @@ describe('repo-kit add', () => {
     [['README.md'], 'no template is written to "README.md"'],
     [['LICENSE', '--year', '26'], '--year needs four digits, not "26"'],
     [['LICENSE', '--holder', ' '], '--holder needs a name'],
+    [['LICENSE', '--codeowners', ''], '--codeowners needs an owner'],
+    [
+      ['LICENSE', '--codeowners', '@ada,@grace'],
+      '--codeowners needs each owner as @user, @org/team, or an email address, not "@ada,@grace"',
+    ],
     [['LICENSE', '--yes'], '--yes applies only to init'],
   ])('rejects add %j as a usage error', async (argv, message) => {
     const result = await capture(['add', ...argv], repository());

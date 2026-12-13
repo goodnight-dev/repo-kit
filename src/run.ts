@@ -27,12 +27,26 @@ Commands:
                  repository already has, and record them all in
                  .repo-kit/manifest.json.
 
-Templates: .editorconfig, .gitattributes, CODE_OF_CONDUCT.md, LICENSE
+Templates:
+  .editorconfig                               synced
+  .gitattributes                              synced
+  .github/CODEOWNERS                          synced
+  .github/ISSUE_TEMPLATE/bug_report.yml       synced
+  .github/ISSUE_TEMPLATE/config.yml           synced
+  .github/ISSUE_TEMPLATE/feature_request.yml  synced
+  .github/ISSUE_TEMPLATE/task.yml             synced
+  .github/PULL_REQUEST_TEMPLATE.md            seeded
+  CODE_OF_CONDUCT.md                          synced
+  LICENSE                                     synced
+check compares a synced copy with its template. A seeded copy is the
+repository's own once written, so check only looks for it.
 
 Options for add and init:
-  --holder <name>  The copyright holder. Default: the recorded value, or
-                   git's user.name.
-  --year <year>    The year. Default: the recorded value, or this year.
+  --codeowners <owners>  The code owners of every path, such as
+                         "@user @org/team". Default: the recorded value.
+  --holder <name>        The copyright holder. Default: the recorded value,
+                         or git's user.name.
+  --year <year>          The year. Default: the recorded value, or this year.
 
 Options for add:
   --force  Replace a file that differs from its template.
@@ -85,6 +99,7 @@ type CommandName = 'add' | 'check' | 'init';
 The options as parseArgs returns them.
 */
 interface Flags {
+  readonly codeowners?: string | undefined;
   readonly force?: boolean | undefined;
   readonly help?: boolean | undefined;
   readonly holder?: string | undefined;
@@ -103,19 +118,32 @@ type Given =
 /**
 An option that only some commands take.
 */
-type OptionName = 'force' | 'holder' | 'year' | 'yes';
+type OptionName = 'codeowners' | 'force' | 'holder' | 'year' | 'yes';
 
 /**
 The commands that take each option.
 */
 const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
+  codeowners: ['add', 'init'],
   force: ['add'],
   holder: ['add', 'init'],
   year: ['add', 'init'],
   yes: ['init'],
 };
 
-const optionNames: readonly OptionName[] = ['force', 'holder', 'year', 'yes'];
+const optionNames: readonly OptionName[] = [
+  'codeowners',
+  'force',
+  'holder',
+  'year',
+  'yes',
+];
+
+/**
+A code owner as GitHub reads one in CODEOWNERS: a user, such as `@octocat`; a
+team, such as `@octo-org/docs`; or an email address.
+*/
+const ownerPattern = /^(?:@[\w\-]+(?:\/[\w.\-]+)?|[^\s@]+@[^\s@]+)$/v;
 
 /**
 A year, as four digits.
@@ -229,9 +257,35 @@ function contextOf(output: Output, environment: Environment): Context {
 }
 
 /**
-The values that `--holder` and `--year` give.
+The code owners that `--codeowners` gives, with one space between each, or why
+it cannot give them.
+*/
+function givenOwners(text: string | undefined): Given {
+  if (text === undefined) {
+    return { kind: 'given', values: {} };
+  }
+  const trimmed = text.trim();
+  if (trimmed === '') {
+    return { kind: 'invalid', message: '--codeowners needs an owner' };
+  }
+  const owners = trimmed.split(/\s+/v);
+  const wrongOwner = owners.find((owner) => !ownerPattern.test(owner));
+  return wrongOwner === undefined
+    ? { kind: 'given', values: { codeowners: owners.join(' ') } }
+    : {
+        kind: 'invalid',
+        message: `--codeowners needs each owner as @user, @org/team, or an email address, not "${wrongOwner}"`,
+      };
+}
+
+/**
+The values that `--codeowners`, `--holder`, and `--year` give.
 */
 function givenValues(flags: Flags): Given {
+  const owners = givenOwners(flags.codeowners);
+  if (owners.kind === 'invalid') {
+    return owners;
+  }
   if (flags.holder?.trim() === '') {
     return { kind: 'invalid', message: '--holder needs a name' };
   }
@@ -244,6 +298,7 @@ function givenValues(flags: Flags): Given {
   return {
     kind: 'given',
     values: {
+      ...owners.values,
       ...(flags.holder !== undefined && { holder: flags.holder }),
       ...(flags.year !== undefined && { year: flags.year }),
     },
@@ -308,6 +363,7 @@ function parse(argv: readonly string[]): Command {
       allowPositionals: true,
       args: [...argv],
       options: {
+        codeowners: { type: 'string' },
         force: { type: 'boolean' },
         help: { short: 'h', type: 'boolean' },
         holder: { type: 'string' },

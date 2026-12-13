@@ -21,6 +21,8 @@ import {
   writeText,
 } from '../testing.ts';
 
+const codeowners = '@lovelace';
+
 const holder = 'Ada Lovelace';
 
 const codeOfConductFile = 'CODE_OF_CONDUCT.md';
@@ -29,12 +31,22 @@ const licenseFile = 'LICENSE';
 
 const ownLicense = 'A license of the repository’s own.\n';
 
+const ownPullRequestTemplate = 'A template of the repository’s own.\n';
+
+const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
+
 const question = 'Go ahead? [y/N] ';
 
 /**
-The values the tests' repositories give: git's user.name, and the year.
+init's command line with the code owners, which nothing in a repository gives.
 */
-const testValues: Values = { holder, year: testYear };
+const initArguments: readonly string[] = ['init', '--codeowners', codeowners];
+
+/**
+The values the tests' repositories give: the code owners on init's command
+line, git's user.name, and the year.
+*/
+const testValues: Values = { codeowners, holder, year: testYear };
 
 /**
 What init prints before it asks, in a repository where every file is missing
@@ -90,7 +102,7 @@ describe('repo-kit init', () => {
     const root = repository();
     const texts = rendered();
 
-    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+    expect(await capture([...initArguments, '--yes'], root)).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: outcomes(),
@@ -121,7 +133,7 @@ describe('repo-kit init', () => {
     writeText(root, 'LICENSE', ownLicense);
     writeText(root, 'CODE_OF_CONDUCT.md', texts['CODE_OF_CONDUCT.md'] ?? '');
 
-    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+    expect(await capture([...initArguments, '--yes'], root)).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${outcomes({
@@ -154,7 +166,7 @@ describe('repo-kit init', () => {
       [licenseFile]: 'Kept LICENSE, which differs from its template.',
     };
 
-    expect(await capture(['init'], root, 'y')).toStrictEqual({
+    expect(await capture(initArguments, root, 'y')).toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${listing({
@@ -164,10 +176,39 @@ describe('repo-kit init', () => {
     expect(readManifest(root)).toHaveProperty('kind', 'read');
   });
 
+  it('records a seeded file the repository has as its own', async () => {
+    const root = repository();
+    const texts = rendered();
+    writeText(root, pullRequestTemplate, ownPullRequestTemplate);
+
+    expect(await capture(initArguments, root, 'y')).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${listing({
+        [pullRequestTemplate]:
+          "seeded, so init records it as the repository's own",
+      })}${question}${outcomes({
+        [pullRequestTemplate]: `Recorded ${pullRequestTemplate} as the repository's own, since it is seeded.`,
+      })}`,
+    });
+    expect(readText(root, pullRequestTemplate)).toBe(ownPullRequestTemplate);
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'files', pullRequestTemplate],
+      {
+        blob: blobId(texts[pullRequestTemplate] ?? ''),
+        template: pullRequestTemplate,
+      },
+    );
+    expect(await capture(['check'], root)).toHaveProperty(
+      'code',
+      exitCode.success,
+    );
+  });
+
   it.each(['yes', ' Y '])('goes ahead on the answer %j', async (answer) => {
     const root = repository();
 
-    expect(await capture(['init'], root, answer)).toHaveProperty(
+    expect(await capture(initArguments, root, answer)).toHaveProperty(
       'stdout',
       `${listing()}${question}${outcomes()}`,
     );
@@ -179,7 +220,7 @@ describe('repo-kit init', () => {
     async (answer) => {
       const root = repository();
 
-      expect(await capture(['init'], root, answer)).toStrictEqual({
+      expect(await capture(initArguments, root, answer)).toStrictEqual({
         code: exitCode.success,
         stderr: '',
         stdout: `${listing()}${question}Wrote nothing.\n`,
@@ -192,7 +233,7 @@ describe('repo-kit init', () => {
   it('writes nothing without a terminal and without --yes, and names the flag', async () => {
     const root = repository();
 
-    expect(await capture(['init'], root)).toStrictEqual({
+    expect(await capture(initArguments, root)).toStrictEqual({
       code: exitCode.usage,
       stderr:
         'repo-kit: init asks before it writes, and standard input is not a terminal. Pass --yes to go ahead without asking.\n',
@@ -205,7 +246,7 @@ describe('repo-kit init', () => {
   it('changes nothing the first run recorded when run again', async () => {
     const root = repository();
     writeText(root, 'LICENSE', ownLicense);
-    await capture(['init', '--yes'], root);
+    await capture([...initArguments, '--yes'], root);
     const manifest = readManifest(root);
     writeText(root, '.editorconfig', 'root = true\n');
     rmSync(path.join(root, 'CODE_OF_CONDUCT.md'));
@@ -223,7 +264,11 @@ describe('repo-kit init', () => {
 
   it('brings in only the templates the manifest lacks', async () => {
     const root = temporaryRepository();
-    const values = { holder: 'Grace Hopper', year: '1952' };
+    const values = {
+      codeowners: '@hopper',
+      holder: 'Grace Hopper',
+      year: '1952',
+    };
     const license = render(readTemplate('LICENSE'), values);
     writeText(root, 'LICENSE', ownLicense);
     writeManifest(root, {
@@ -253,10 +298,22 @@ describe('repo-kit init', () => {
     );
   });
 
+  it('refuses without the code owners, names the flag, and writes nothing', async () => {
+    const root = repository();
+
+    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the code owners. Pass --codeowners <owners>.\n',
+      stdout: '',
+    });
+    expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
+  });
+
   it('refuses without a copyright holder, names the flag, and writes nothing', async () => {
     const root = temporaryRepository();
 
-    expect(await capture(['init', '--yes'], root)).toStrictEqual({
+    expect(await capture([...initArguments, '--yes'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr:
         'repo-kit: nothing gives the copyright holder. Pass --holder <name>.\n',
@@ -267,15 +324,28 @@ describe('repo-kit init', () => {
 
   it('takes values from flags first, and records them', async () => {
     const root = repository();
-    const values = { holder: 'Grace Hopper', year: '1952' };
+    const values = {
+      codeowners: '@hopper grace@example.com',
+      holder: 'Grace Hopper',
+      year: '1952',
+    };
 
     expect(
       await capture(
-        ['init', '--yes', '--holder', values.holder, '--year', values.year],
+        [
+          'init',
+          '--yes',
+          '--codeowners',
+          values.codeowners,
+          '--holder',
+          values.holder,
+          '--year',
+          values.year,
+        ],
         root,
       ),
     ).toHaveProperty('code', exitCode.success);
-    expect(readText(root, 'LICENSE')).toBe(rendered(values)['LICENSE']);
+    expect(textsOf(root)).toStrictEqual(rendered(values));
     expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
   });
 
@@ -296,6 +366,11 @@ describe('repo-kit init', () => {
     [['--force'], '--force applies only to add'],
     [['--year', '26'], '--year needs four digits, not "26"'],
     [['--holder', ' '], '--holder needs a name'],
+    [['--codeowners', ' '], '--codeowners needs an owner'],
+    [
+      ['--codeowners', 'lovelace'],
+      '--codeowners needs each owner as @user, @org/team, or an email address, not "lovelace"',
+    ],
   ])('rejects init %j as a usage error', async (argv, message) => {
     const { code, stderr } = await capture(['init', ...argv], repository());
 

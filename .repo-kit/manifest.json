@@ -1,6 +1,7 @@
 {
   "version": 1,
   "values": {
+    "codeowners": "@iangoodnight",
     "holder": "Ian Goodnight",
     "year": "2026"
   },
@@ -13,6 +14,33 @@
     ".gitattributes": {
       "template": ".gitattributes",
       "blob": "a8616303e20309c62f210ab7c7f5233dffe369b3"
+    },
+    ".github/CODEOWNERS": {
+      "template": ".github/CODEOWNERS",
+      "blob": "21e5e81cb2b4ffff58e3fe39ec1cafd86dd3ef8d"
+    },
+    ".github/ISSUE_TEMPLATE/bug_report.yml": {
+      "template": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "blob": "97e5927cf59deb29d2fbc47d85853481abaa84c2",
+      "reason": "Asks for repo-kit's version, the commands run, and what repo-kit printed."
+    },
+    ".github/ISSUE_TEMPLATE/config.yml": {
+      "template": ".github/ISSUE_TEMPLATE/config.yml",
+      "blob": "c823054c81387babd666bcc22fdc5764e13a5ac7"
+    },
+    ".github/ISSUE_TEMPLATE/feature_request.yml": {
+      "template": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "blob": "2c8242bfe1ec6921e871015c21c43452451f4a5e",
+      "reason": "Words the problem and the proposal for repo-kit, with its commands as examples."
+    },
+    ".github/ISSUE_TEMPLATE/task.yml": {
+      "template": ".github/ISSUE_TEMPLATE/task.yml",
+      "blob": "5f81eeca4fa431312258c09b52b7bcee555a9009",
+      "reason": "Gives this repository's own check, pnpm check on Node 24 and 26, as the example."
+    },
+    ".github/PULL_REQUEST_TEMPLATE.md": {
+      "template": ".github/PULL_REQUEST_TEMPLATE.md",
+      "blob": "a631d759d4e26bd8bb25c2bd53ca772ca53c1093"
     },
     "CODE_OF_CONDUCT.md": {
       "template": "CODE_OF_CONDUCT.md",

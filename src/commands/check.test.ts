@@ -22,6 +22,8 @@ import {
 
 const ownLicense = 'A license of the repository’s own.\n';
 
+const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
+
 /**
 The repository's manifest, which the test has written.
 */
@@ -133,6 +135,34 @@ describe('repo-kit check', () => {
     });
   });
 
+  it('passes a seeded copy, whatever its text', async () => {
+    const root = await repository();
+    await capture(['add', pullRequestTemplate], root);
+    writeText(
+      root,
+      pullRequestTemplate,
+      'A template of the repository’s own.\n',
+    );
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `.editorconfig: current\n${pullRequestTemplate}: seeded, so its text is the repository's own\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
+    });
+  });
+
+  it('fails on a seeded copy that is gone', async () => {
+    const root = await repository();
+    await capture(['add', pullRequestTemplate], root);
+    rmSync(path.join(root, pullRequestTemplate));
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
+      stdout: `.editorconfig: current\n${pullRequestTemplate}: missing\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
+    });
+  });
+
   it('fails on a copy of a template this release does not have', async () => {
     const root = await repository();
     writeText(root, 'NOTICE', 'A notice.\n');
@@ -190,6 +220,7 @@ describe('repo-kit check', () => {
     [['LICENSE'], 'check takes no files'],
     [['--force'], '--force applies only to add'],
     [['--year', '2026'], '--year applies only to add and init'],
+    [['--codeowners', '@ada'], '--codeowners applies only to add and init'],
     [['--yes'], '--yes applies only to init'],
   ])('rejects check %j as a usage error', async (argv, message) => {
     const result = await capture(['check', ...argv], temporaryRepository());

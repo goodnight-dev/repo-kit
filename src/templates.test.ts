@@ -8,7 +8,12 @@ import {
   render,
   type Values,
 } from './placeholders.ts';
-import { isTemplatePath, readTemplate, templatePaths } from './templates.ts';
+import {
+  isSeeded,
+  isTemplatePath,
+  readTemplate,
+  templatePaths,
+} from './templates.ts';
 
 /**
 The repository's root, where Prettier finds this repository's config.
@@ -22,12 +27,27 @@ const longValue = 100;
 
 /**
 The values at both ends of the lengths a repository can hold: a single
-character, and longer than any line. The year always has four digits.
+character, after the `@` of a code owner, and longer than any line. The year
+always has four digits.
 */
 const samples: readonly Values[] = [
-  { holder: 'A', year: '2026' },
-  { holder: 'A'.repeat(longValue), year: '2026' },
+  { codeowners: '@a', holder: 'A', year: '2026' },
+  {
+    codeowners: `@${'a'.repeat(longValue)}`,
+    holder: 'A'.repeat(longValue),
+    year: '2026',
+  },
 ];
+
+/**
+The quotes that a repository's Prettier may keep: this repository's single
+quotes, or Prettier's default double quotes. A template quotes nothing that
+the setting would change, such as the labels of an issue form.
+*/
+const quoteStyles = [
+  { quotes: 'single', singleQuote: true },
+  { quotes: 'double', singleQuote: false },
+] as const;
 
 /**
 The templates that Prettier formats: those it has a parser for, by the path
@@ -55,6 +75,13 @@ describe('templates', () => {
     expect(isTemplatePath('README.md')).toBe(false);
   });
 
+  it('seeds the pull request template, and syncs the rest', () => {
+    expect(templatePaths.filter((file) => isSeeded(file))).toStrictEqual([
+      '.github/PULL_REQUEST_TEMPLATE.md',
+    ]);
+    expect(isSeeded('README.md')).toBe(false);
+  });
+
   it('formats at least one template with Prettier', () => {
     expect(formatted).toContain('CODE_OF_CONDUCT.md');
   });
@@ -62,12 +89,16 @@ describe('templates', () => {
   // A copy that the repository's formatter rewrites would read as edited, so
   // every value sits where its length cannot change the layout.
   describe.each(formatted)('%s, rendered', (templatePath) => {
-    it.each(samples)('is left as it is by Prettier', async (values) => {
-      const file = path.join(root, templatePath);
-      const text = render(readTemplate(templatePath), values);
-      const options = await resolveConfig(file);
+    describe.each(quoteStyles)('with $quotes quotes', ({ singleQuote }) => {
+      it.each(samples)('is left as it is by Prettier', async (values) => {
+        const file = path.join(root, templatePath);
+        const text = render(readTemplate(templatePath), values);
+        const options = await resolveConfig(file);
 
-      expect(await format(text, { ...options, filepath: file })).toBe(text);
+        expect(
+          await format(text, { ...options, filepath: file, singleQuote }),
+        ).toBe(text);
+      });
     });
   });
 });

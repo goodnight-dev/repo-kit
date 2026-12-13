@@ -3,8 +3,13 @@ import { describe, expect, it } from 'vitest';
 import packageJson from '../package.json' with { type: 'json' };
 import { exitCode } from './context.ts';
 import { usage } from './run.ts';
-import { templatePaths } from './templates.ts';
+import { templatePaths, templates } from './templates.ts';
 import { capture } from './testing.ts';
+
+/**
+The longest path of a template's copy, which the usage pads the others to.
+*/
+const width = Math.max(...templatePaths.map((file) => file.length));
 
 describe('run', () => {
   it('prints the version', async () => {
@@ -23,8 +28,8 @@ describe('run', () => {
     });
   });
 
-  it('names every template in the usage', () => {
-    expect(usage).toContain(`Templates: ${templatePaths.join(', ')}\n`);
+  it.each(templates)('names $file in the usage, as $kind', ({ file, kind }) => {
+    expect(usage).toContain(`\n  ${file.padEnd(width)}  ${kind}\n`);
   });
 
   it('prints the usage as an error without a command', async () => {
