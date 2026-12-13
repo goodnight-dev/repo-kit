@@ -40,6 +40,16 @@ const samples: readonly Values[] = [
 ];
 
 /**
+The quotes that a repository's Prettier may keep: this repository's single
+quotes, or Prettier's default double quotes. A template quotes nothing that
+the setting would change, such as the labels of an issue form.
+*/
+const quoteStyles = [
+  { quotes: 'single', singleQuote: true },
+  { quotes: 'double', singleQuote: false },
+] as const;
+
+/**
 The templates that Prettier formats: those it has a parser for, by the path
 of the copy.
 */
@@ -79,12 +89,16 @@ describe('templates', () => {
   // A copy that the repository's formatter rewrites would read as edited, so
   // every value sits where its length cannot change the layout.
   describe.each(formatted)('%s, rendered', (templatePath) => {
-    it.each(samples)('is left as it is by Prettier', async (values) => {
-      const file = path.join(root, templatePath);
-      const text = render(readTemplate(templatePath), values);
-      const options = await resolveConfig(file);
+    describe.each(quoteStyles)('with $quotes quotes', ({ singleQuote }) => {
+      it.each(samples)('is left as it is by Prettier', async (values) => {
+        const file = path.join(root, templatePath);
+        const text = render(readTemplate(templatePath), values);
+        const options = await resolveConfig(file);
 
-      expect(await format(text, { ...options, filepath: file })).toBe(text);
+        expect(
+          await format(text, { ...options, filepath: file, singleQuote }),
+        ).toBe(text);
+      });
     });
   });
 });

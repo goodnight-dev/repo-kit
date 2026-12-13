@@ -28,12 +28,16 @@ Commands:
                  .repo-kit/manifest.json.
 
 Templates:
-  .editorconfig                     synced
-  .gitattributes                    synced
-  .github/CODEOWNERS                synced
-  .github/PULL_REQUEST_TEMPLATE.md  seeded
-  CODE_OF_CONDUCT.md                synced
-  LICENSE                           synced
+  .editorconfig                               synced
+  .gitattributes                              synced
+  .github/CODEOWNERS                          synced
+  .github/ISSUE_TEMPLATE/bug_report.yml       synced
+  .github/ISSUE_TEMPLATE/config.yml           synced
+  .github/ISSUE_TEMPLATE/feature_request.yml  synced
+  .github/ISSUE_TEMPLATE/task.yml             synced
+  .github/PULL_REQUEST_TEMPLATE.md            seeded
+  CODE_OF_CONDUCT.md                          synced
+  LICENSE                                     synced
 check compares a synced copy with its template. A seeded copy is the
 repository's own once written, so check only looks for it.
 
