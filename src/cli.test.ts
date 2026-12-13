@@ -40,11 +40,12 @@ describe('repo-kit', () => {
 
   it('refuses to init without a terminal to ask at', () => {
     const root = temporaryRepository();
-    const result = repositoryKit(root, 'init', '--holder', 'Ada');
+    const values = ['--codeowners', '@ada', '--holder', 'Ada'];
+    const result = repositoryKit(root, 'init', ...values);
 
     expect(result.status).toBe(exitCode.usage);
     expect(result.stderr).toContain('Pass --yes to go ahead without asking.');
-    expect(repositoryKit(root, 'init', '--holder', 'Ada', '--yes').status).toBe(
+    expect(repositoryKit(root, 'init', ...values, '--yes').status).toBe(
       exitCode.success,
     );
   });

@@ -1,6 +1,7 @@
 {
   "version": 1,
   "values": {
+    "codeowners": "@iangoodnight",
     "holder": "Ian Goodnight",
     "year": "2026"
   },
@@ -13,6 +14,10 @@
     ".gitattributes": {
       "template": ".gitattributes",
       "blob": "a8616303e20309c62f210ab7c7f5233dffe369b3"
+    },
+    ".github/CODEOWNERS": {
+      "template": ".github/CODEOWNERS",
+      "blob": "21e5e81cb2b4ffff58e3fe39ec1cafd86dd3ef8d"
     },
     ".github/PULL_REQUEST_TEMPLATE.md": {
       "template": ".github/PULL_REQUEST_TEMPLATE.md",

@@ -12,6 +12,7 @@ const publishedFiles = [
   'package.json',
   'templates/.editorconfig',
   'templates/.gitattributes',
+  'templates/.github/CODEOWNERS',
   'templates/.github/PULL_REQUEST_TEMPLATE.md',
   'templates/CODE_OF_CONDUCT.md',
   'templates/LICENSE',

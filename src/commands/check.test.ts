@@ -220,6 +220,7 @@ describe('repo-kit check', () => {
     [['LICENSE'], 'check takes no files'],
     [['--force'], '--force applies only to add'],
     [['--year', '2026'], '--year applies only to add and init'],
+    [['--codeowners', '@ada'], '--codeowners applies only to add and init'],
     [['--yes'], '--yes applies only to init'],
   ])('rejects check %j as a usage error', async (argv, message) => {
     const result = await capture(['check', ...argv], temporaryRepository());

@@ -29,6 +29,7 @@ The templates, each with its kind.
 export const templates: readonly Template[] = [
   { file: '.editorconfig', kind: 'synced' },
   { file: '.gitattributes', kind: 'synced' },
+  { file: '.github/CODEOWNERS', kind: 'synced' },
   { file: '.github/PULL_REQUEST_TEMPLATE.md', kind: 'seeded' },
   { file: 'CODE_OF_CONDUCT.md', kind: 'synced' },
   { file: 'LICENSE', kind: 'synced' },

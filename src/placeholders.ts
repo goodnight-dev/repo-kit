@@ -12,9 +12,10 @@ export interface Placeholder {
   */
   readonly description: string;
   /**
-  Finds the value when neither a flag nor the manifest gives it.
+  Finds the value when neither a flag nor the manifest gives it. A value that
+  repo-kit cannot find for itself has none.
   */
-  readonly detect: (context: Context) => string | undefined;
+  readonly detect?: (context: Context) => string | undefined;
   /**
   The flag that gives the value, with a word for its argument.
   */
@@ -38,6 +39,12 @@ export type Values = Readonly<Record<string, string>>;
 The placeholders, by name. A template uses no other names.
 */
 export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
+  // Nothing in a repository says who should review it, so the code owners
+  // come only from a flag or from the manifest.
+  codeowners: {
+    description: 'the code owners',
+    flag: '--codeowners <owners>',
+  },
   holder: {
     description: 'the copyright holder',
     detect: (context) => username(context.root),
@@ -66,7 +73,7 @@ export function resolveValues(
     if (placeholder === undefined) {
       throw new Error(`No placeholder is named {${name}}.`);
     }
-    const value = values[name] ?? placeholder.detect(context);
+    const value = values[name] ?? placeholder.detect?.(context);
     if (value === undefined) {
       return { kind: 'missing', placeholder };
     }
