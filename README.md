@@ -10,11 +10,13 @@ ones nobody has edited.
 
 ## Status
 
-Early development. `init`, `add`, and `check` work with four
-templates: the license, the code of conduct, the EditorConfig, and
-`.gitattributes`. `add` and `check` came in 0.1.0, the first release
-with commands, and `init` and `.gitattributes` in 0.2.0; version 0.0.0
-on npm only holds the package's name.
+Early development. `init`, `add`, and `check` work with ten templates:
+the license, the code of conduct, the EditorConfig, `.gitattributes`,
+and the GitHub files, which are CODEOWNERS, the three issue forms with
+their `config.yml`, and the pull request template. `add` and `check`
+came in 0.1.0, the first release with commands, `init` and
+`.gitattributes` in 0.2.0, and the GitHub files in 0.3.0; version
+0.0.0 on npm only holds the package's name.
 
 ## Usage
 
@@ -32,14 +34,29 @@ repository already has, and records them all in
 lists what it will do and asks first. `--yes` goes ahead without
 asking; without a terminal to ask at, as in CI, `init` writes nothing
 unless it has the flag. Run again, it brings in only the templates the
-manifest does not record, such as one that a newer release adds. Run
-in a clone of a repository, `init --yes` and then `check` show how
-that repository differs from the templates.
+manifest does not record, such as one that a newer release adds. In a
+clone of another repository, `init --yes --codeowners <owners>` and
+then `check` show how that repository differs from the templates.
 
-The license takes the year and the copyright holder. `--year` and
-`--holder` give them to `init` and `add`; without the flags, repo-kit
-takes the manifest's recorded values, or else the current year and
-git's `user.name`.
+Some templates take values. The license takes the year and the
+copyright holder: `--year` and `--holder` give them to `init` and
+`add`, and without the flags, repo-kit takes the manifest's recorded
+values, or else the current year and git's `user.name`. CODEOWNERS
+takes the code owners, each a user, a team, or an email address, as in
+`--codeowners "@user @org/team"`. Nothing in a repository says who
+should review it, so only the flag or the manifest gives them, and
+without either, `init` and `add` stop and name the flag.
+
+Each template is synced or seeded, and `repo-kit --help` lists which.
+A synced copy follows its template, and `check` compares the two. A
+seeded copy, such as the pull request template, is a starting point
+that the repository makes its own: repo-kit writes it once and records
+it, and `check` only looks for it.
+
+The issue forms apply the labels `bug`, `enhancement`, and `task`.
+GitHub creates the first two in every repository; create `task` as
+well, since GitHub skips a label that does not exist, and says
+nothing.
 
 `add <file>...` writes the templates named, and records them. `add`
 replaces a file only when it already matches its template, or when it
@@ -47,13 +64,14 @@ is an unedited copy of an earlier version of it. `--force` replaces
 any file, which is how a repository takes the template in place of a
 file that `init` kept.
 
-`check` reports each recorded copy as current, behind its template,
+`check` reports each synced copy as current, behind its template,
 different from it for a recorded reason, different with no reason, or
-missing. It exits with 1 unless every copy is current or different for
-a reason. A file that `init` kept is different with no reason until
-the repository takes the template or says why it keeps its own. To
-keep a deliberate difference, add a `reason` to the copy's entry in
-the manifest:
+missing, and each seeded copy as the repository's own or missing. It
+exits with 1 unless every synced copy is current or different for a
+reason and every seeded copy is there. A synced file that `init` kept
+is different with no reason until the repository takes the template or
+says why it keeps its own. To keep a deliberate difference, add a
+`reason` to the copy's entry in the manifest:
 
 ```json
 {
