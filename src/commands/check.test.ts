@@ -235,6 +235,7 @@ describe('repo-kit check', () => {
       ['--conduct', 'conduct@example.com'],
       '--conduct applies only to add and init',
     ],
+    [['--name', 'engine'], '--name applies only to add and init'],
     [
       ['--repository', 'ada/engine'],
       '--repository applies only to add and init',

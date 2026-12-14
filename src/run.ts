@@ -40,6 +40,7 @@ Templates:
   CODE_OF_CONDUCT.md                          synced
   CONTRIBUTING.md                             seeded
   LICENSE                                     synced
+  README.md                                   seeded
   SECURITY.md                                 seeded
 check compares a synced copy with its template. A seeded copy is the
 repository's own once written, so check only looks for it.
@@ -51,6 +52,9 @@ Options for add and init:
                              conduct@example.com. Default: the recorded value.
   --holder <name>            The copyright holder. Default: the recorded
                              value, or git's user.name.
+  --name <text>              The repository's name, as its README's title.
+                             Default: the recorded value, or its name on
+                             GitHub.
   --repository <owner/name>  The repository on GitHub. Default: the recorded
                              value, or what an origin remote on GitHub names.
   --year <year>              The year. Default: the recorded value, or this
@@ -112,6 +116,7 @@ interface Flags {
   readonly force?: boolean | undefined;
   readonly help?: boolean | undefined;
   readonly holder?: string | undefined;
+  readonly name?: string | undefined;
   readonly repository?: string | undefined;
   readonly version?: boolean | undefined;
   readonly year?: string | undefined;
@@ -129,7 +134,14 @@ type Given =
 An option that only some commands take.
 */
 type OptionName =
-  'codeowners' | 'conduct' | 'force' | 'holder' | 'repository' | 'year' | 'yes';
+  | 'codeowners'
+  | 'conduct'
+  | 'force'
+  | 'holder'
+  | 'name'
+  | 'repository'
+  | 'year'
+  | 'yes';
 
 /**
 The commands that take each option.
@@ -139,6 +151,7 @@ const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
   conduct: ['add', 'init'],
   force: ['add'],
   holder: ['add', 'init'],
+  name: ['add', 'init'],
   repository: ['add', 'init'],
   year: ['add', 'init'],
   yes: ['init'],
@@ -149,10 +162,16 @@ const optionNames: readonly OptionName[] = [
   'conduct',
   'force',
   'holder',
+  'name',
   'repository',
   'year',
   'yes',
 ];
+
+/**
+A name that a heading holds as it is: one line, with no space at either end.
+*/
+const namePattern = /^\S(?:.*\S)?$/v;
 
 /**
 A code owner as GitHub reads one in CODEOWNERS: a user, such as `@octocat`; a
@@ -282,7 +301,7 @@ The value a flag gives, when it has the form the value takes, or why it does
 not, with the form in words.
 */
 function givenMatching(
-  name: 'conduct' | 'repository' | 'year',
+  name: 'conduct' | 'name' | 'repository' | 'year',
   text: string | undefined,
   form: {
     readonly isValid: (text: string) => boolean;
@@ -323,8 +342,8 @@ function givenOwners(text: string | undefined): Given {
 }
 
 /**
-The values that `--codeowners`, `--conduct`, `--holder`, `--repository`, and
-`--year` give, or why one of them cannot give its value.
+The values that `--codeowners`, `--conduct`, `--holder`, `--name`,
+`--repository`, and `--year` give, or why one of them cannot give its value.
 */
 function givenValues(flags: Flags): Given {
   if (flags.holder?.trim() === '') {
@@ -339,6 +358,10 @@ function givenValues(flags: Flags): Given {
     givenMatching('conduct', flags.conduct, {
       isValid: (text) => addressPattern.test(text),
       words: 'an email address',
+    }),
+    givenMatching('name', flags.name, {
+      isValid: (text) => namePattern.test(text),
+      words: 'one line of text with no space at either end',
     }),
     givenMatching('repository', flags.repository, {
       isValid: isRepository,
@@ -423,6 +446,7 @@ function parse(argv: readonly string[]): Command {
         force: { type: 'boolean' },
         help: { short: 'h', type: 'boolean' },
         holder: { type: 'string' },
+        name: { type: 'string' },
         repository: { type: 'string' },
         version: { type: 'boolean' },
         year: { type: 'string' },

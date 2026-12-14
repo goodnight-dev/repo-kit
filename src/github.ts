@@ -30,6 +30,14 @@ export function isRepository(text: string): boolean {
 }
 
 /**
+The name of a repository on GitHub without its owner: the part of `owner/name`
+after the slash.
+*/
+export function nameOf(repository: string): string {
+  return repository.slice(repository.indexOf('/') + 1);
+}
+
+/**
 The repository that a remote URL names on GitHub, as `owner/name`, or nothing
 for a URL on another host, such as an SSH host alias.
 */

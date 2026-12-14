@@ -38,6 +38,7 @@ export const templates: readonly Template[] = [
   { file: 'CODE_OF_CONDUCT.md', kind: 'synced' },
   { file: 'CONTRIBUTING.md', kind: 'seeded' },
   { file: 'LICENSE', kind: 'synced' },
+  { file: 'README.md', kind: 'seeded' },
   { file: 'SECURITY.md', kind: 'seeded' },
 ];
 

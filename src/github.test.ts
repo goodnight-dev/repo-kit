@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRepository, repositoryOf } from './github.ts';
+import { isRepository, nameOf, repositoryOf } from './github.ts';
+
+describe('nameOf', () => {
+  it.each([
+    ['a/b', 'b'],
+    ['octo-org/octo-repo', 'octo-repo'],
+    ['octocat/octocat.github.io', 'octocat.github.io'],
+  ])('reads the name of %s as %s', (repository, name) => {
+    expect(nameOf(repository)).toBe(name);
+  });
+});
 
 describe('repositoryOf', () => {
   it.each([

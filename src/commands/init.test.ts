@@ -58,13 +58,14 @@ const initArguments: readonly string[] = [
 
 /**
 The values the tests' repositories give: the code owners, the address for
-conduct reports, and the repository on init's command line, git's user.name,
-and the year.
+conduct reports, and the repository on init's command line, the name that the
+repository gives, git's user.name, and the year.
 */
 const testValues: Values = {
   codeowners,
   conduct,
   holder,
+  name: 'engine',
   repository: repositoryName,
   year: testYear,
 };
@@ -289,6 +290,7 @@ describe('repo-kit init', () => {
       codeowners: '@hopper',
       conduct: 'conduct@example.org',
       holder: 'Grace Hopper',
+      name: 'Compiler',
       repository: 'hopper/compiler',
       year: '1952',
     };
@@ -387,6 +389,7 @@ describe('repo-kit init', () => {
       codeowners: '@hopper grace@example.com',
       conduct: 'grace@example.com',
       holder: 'Grace Hopper',
+      name: 'A-0 System',
       repository: 'hopper/compiler',
       year: '1952',
     };
@@ -402,6 +405,8 @@ describe('repo-kit init', () => {
           values.conduct,
           '--holder',
           values.holder,
+          '--name',
+          values.name,
           '--repository',
           values.repository,
           '--year',
