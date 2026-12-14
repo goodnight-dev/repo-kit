@@ -6,8 +6,7 @@ that user's permissions.
 
 ## Supported versions
 
-repo-kit is in early development and has no releases yet. Once it has,
-security fixes go into the latest release only.
+Security fixes go into the latest release only.
 
 ## Reporting a vulnerability
 

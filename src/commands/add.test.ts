@@ -29,6 +29,15 @@ const holder = 'Ada Lovelace';
 
 const licenseFile = 'LICENSE';
 
+const securityFile = 'SECURITY.md';
+
+/**
+The link to private vulnerability reporting that the security policy writes
+for ada/engine, the tests' repository on GitHub, in a paragraph of its own.
+*/
+const reportingLink =
+  '\n\n[Report a vulnerability](https://github.com/ada/engine/security/advisories/new)\n\n';
+
 /**
 The values the tests' repositories give: git's user.name, and the year.
 */
@@ -313,6 +322,52 @@ describe('repo-kit add', () => {
     expect(() => readText(root, codeOfConductFile)).toThrow('ENOENT');
   });
 
+  it('links the security policy to the repository its origin names on GitHub', async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'git@github.com:ada/engine.git');
+
+    expect(await capture(['add', securityFile], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `Wrote ${securityFile}.\n`,
+    });
+    expect(readText(root, securityFile)).toContain(reportingLink);
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'values', 'repository'],
+      'ada/engine',
+    );
+  });
+
+  it('reads the origin remote after its insteadOf rewrite', async () => {
+    const root = repository();
+    git(root, 'config', 'url.git@github.com:.insteadOf', 'gh:');
+    git(root, 'remote', 'add', 'origin', 'gh:ada/engine');
+    await capture(['add', securityFile], root);
+
+    expect(readText(root, securityFile)).toContain(reportingLink);
+  });
+
+  it('takes --repository over the origin remote', async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'https://github.com/fork/engine.git');
+    await capture(['add', securityFile, '--repository', 'ada/engine'], root);
+
+    expect(readText(root, securityFile)).toContain(reportingLink);
+  });
+
+  it('refuses without a repository when the origin is not on GitHub', async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'https://gitlab.com/ada/engine.git');
+
+    expect(await capture(['add', securityFile], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the repository on GitHub. Pass --repository <owner/name>.\n',
+      stdout: '',
+    });
+    expect(() => readText(root, securityFile)).toThrow('ENOENT');
+  });
+
   it('takes recorded values before what it detects', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
@@ -368,6 +423,14 @@ describe('repo-kit add', () => {
     [
       ['LICENSE', '--conduct', 'con)duct@example.com'],
       '--conduct needs an email address, not "con)duct@example.com"',
+    ],
+    [
+      ['LICENSE', '--repository', 'engine'],
+      '--repository needs the repository as owner/name, not "engine"',
+    ],
+    [
+      ['LICENSE', '--repository', 'https://github.com/ada/engine'],
+      '--repository needs the repository as owner/name, not "https://github.com/ada/engine"',
     ],
     [['LICENSE', '--yes'], '--yes applies only to init'],
   ])('rejects add %j as a usage error', async (argv, message) => {

@@ -27,6 +27,8 @@ const conduct = 'conduct@example.com';
 
 const holder = 'Ada Lovelace';
 
+const repositoryName = 'lovelace/engine';
+
 const codeOfConductFile = 'CODE_OF_CONDUCT.md';
 
 const licenseFile = 'LICENSE';
@@ -41,7 +43,8 @@ const question = 'Go ahead? [y/N] ';
 
 /**
 init's command line with the code owners and the address for conduct reports,
-which nothing in a repository gives.
+which nothing in a repository gives, and the repository, which the tests'
+repositories have no origin remote to give.
 */
 const initArguments: readonly string[] = [
   'init',
@@ -49,13 +52,22 @@ const initArguments: readonly string[] = [
   codeowners,
   '--conduct',
   conduct,
+  '--repository',
+  repositoryName,
 ];
 
 /**
-The values the tests' repositories give: the code owners and the address for
-conduct reports on init's command line, git's user.name, and the year.
+The values the tests' repositories give: the code owners, the address for
+conduct reports, and the repository on init's command line, git's user.name,
+and the year.
 */
-const testValues: Values = { codeowners, conduct, holder, year: testYear };
+const testValues: Values = {
+  codeowners,
+  conduct,
+  holder,
+  repository: repositoryName,
+  year: testYear,
+};
 
 /**
 What init prints before it asks, in a repository where every file is missing
@@ -277,6 +289,7 @@ describe('repo-kit init', () => {
       codeowners: '@hopper',
       conduct: 'conduct@example.org',
       holder: 'Grace Hopper',
+      repository: 'hopper/compiler',
       year: '1952',
     };
     const license = render(readTemplate('LICENSE'), values);
@@ -314,7 +327,7 @@ describe('repo-kit init', () => {
     expect(await capture(['init', '--yes'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr:
-        'repo-kit: nothing gives the code owners or the address for conduct reports. Pass --codeowners <owners> and --conduct <email>.\n',
+        'repo-kit: nothing gives the code owners, the address for conduct reports, or the repository on GitHub. Pass --codeowners <owners>, --conduct <email>, and --repository <owner/name>.\n',
       stdout: '',
     });
     expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
@@ -326,7 +339,7 @@ describe('repo-kit init', () => {
     expect(await capture(['init', '--yes'], root)).toStrictEqual({
       code: exitCode.failure,
       stderr:
-        'repo-kit: nothing gives the code owners, the address for conduct reports, or the copyright holder. Pass --codeowners <owners>, --conduct <email>, and --holder <name>.\n',
+        'repo-kit: nothing gives the code owners, the address for conduct reports, the copyright holder, or the repository on GitHub. Pass --codeowners <owners>, --conduct <email>, --holder <name>, and --repository <owner/name>.\n',
       stdout: '',
     });
     expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
@@ -336,7 +349,17 @@ describe('repo-kit init', () => {
     const root = repository();
 
     expect(
-      await capture(['init', '--codeowners', codeowners, '--yes'], root),
+      await capture(
+        [
+          'init',
+          '--codeowners',
+          codeowners,
+          '--repository',
+          repositoryName,
+          '--yes',
+        ],
+        root,
+      ),
     ).toStrictEqual({
       code: exitCode.failure,
       stderr:
@@ -364,6 +387,7 @@ describe('repo-kit init', () => {
       codeowners: '@hopper grace@example.com',
       conduct: 'grace@example.com',
       holder: 'Grace Hopper',
+      repository: 'hopper/compiler',
       year: '1952',
     };
 
@@ -378,6 +402,8 @@ describe('repo-kit init', () => {
           values.conduct,
           '--holder',
           values.holder,
+          '--repository',
+          values.repository,
           '--year',
           values.year,
         ],
@@ -386,6 +412,25 @@ describe('repo-kit init', () => {
     ).toHaveProperty('code', exitCode.success);
     expect(textsOf(root)).toStrictEqual(rendered(values));
     expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
+  });
+
+  it('takes the repository from an origin remote on GitHub', async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'git@github.com:hopper/compiler.git');
+
+    expect(
+      await capture(
+        ['init', '--yes', '--codeowners', codeowners, '--conduct', conduct],
+        root,
+      ),
+    ).toHaveProperty('code', exitCode.success);
+    expect(readText(root, 'SECURITY.md')).toContain(
+      '\n\n[Report a vulnerability](https://github.com/hopper/compiler/security/advisories/new)\n\n',
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'values', 'repository'],
+      'hopper/compiler',
+    );
   });
 
   it('refuses to work with a manifest it cannot read', async () => {
@@ -413,6 +458,10 @@ describe('repo-kit init', () => {
     [
       ['--conduct', 'conduct'],
       '--conduct needs an email address, not "conduct"',
+    ],
+    [
+      ['--repository', 'engine'],
+      '--repository needs the repository as owner/name, not "engine"',
     ],
   ])('rejects init %j as a usage error', async (argv, message) => {
     const { code, stderr } = await capture(['init', ...argv], repository());

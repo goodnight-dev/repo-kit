@@ -1,6 +1,7 @@
 import type { Context } from './context.ts';
 
 import { username } from './git.ts';
+import { gitHubRepository } from './github.ts';
 
 /**
 A value that differs between repositories, which a template leaves as a
@@ -56,6 +57,13 @@ export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
     description: 'the copyright holder',
     detect: (context) => username(context.root),
     flag: '--holder <name>',
+  },
+  // Links to the repository's pages on GitHub need its owner and name, which
+  // the origin remote gives when it is on GitHub.
+  repository: {
+    description: 'the repository on GitHub',
+    detect: (context) => gitHubRepository(context.root),
+    flag: '--repository <owner/name>',
   },
   year: {
     description: 'the year',

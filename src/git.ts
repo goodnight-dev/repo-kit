@@ -1,6 +1,14 @@
 import { spawnSync } from 'node:child_process';
 
 /**
+The URL of the `origin` remote of the repository that holds a directory, as git
+fetches from it, after any `insteadOf` rewrite, if it has one.
+*/
+export function originUrl(directory: string): string | undefined {
+  return git(directory, ['remote', 'get-url', 'origin']);
+}
+
+/**
 The top of the git work tree that holds a directory, if one does.
 */
 export function topLevel(directory: string): string | undefined {

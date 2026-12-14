@@ -4,6 +4,7 @@
     "codeowners": "@iangoodnight",
     "conduct": "conduct@goodnight.dev",
     "holder": "Ian Goodnight",
+    "repository": "goodnight-dev/repo-kit",
     "year": "2026"
   },
   "stacks": [],
@@ -47,9 +48,17 @@
       "template": "CODE_OF_CONDUCT.md",
       "blob": "5f70de4fd3d368f392226f791d281631a24d991b"
     },
+    "CONTRIBUTING.md": {
+      "template": "CONTRIBUTING.md",
+      "blob": "00306d16db6a32d08cb6463dee7db5052642cc19"
+    },
     "LICENSE": {
       "template": "LICENSE",
       "blob": "1b0b656a889e9d912fe6588c3b878a4800a2e0a8"
+    },
+    "SECURITY.md": {
+      "template": "SECURITY.md",
+      "blob": "5917a14dc1e63d7dc60f3e1d1a21c14f090982e3"
     }
   }
 }

@@ -9,6 +9,7 @@ import { check } from './commands/check.ts';
 import { init, type InitOptions } from './commands/init.ts';
 import { type Context, exitCode, type Output } from './context.ts';
 import { topLevel } from './git.ts';
+import { isRepository } from './github.ts';
 import { isTemplatePath } from './templates.ts';
 
 /**
@@ -37,18 +38,23 @@ Templates:
   .github/ISSUE_TEMPLATE/task.yml             synced
   .github/PULL_REQUEST_TEMPLATE.md            seeded
   CODE_OF_CONDUCT.md                          synced
+  CONTRIBUTING.md                             seeded
   LICENSE                                     synced
+  SECURITY.md                                 seeded
 check compares a synced copy with its template. A seeded copy is the
 repository's own once written, so check only looks for it.
 
 Options for add and init:
-  --codeowners <owners>  The code owners of every path, such as
-                         "@user @org/team". Default: the recorded value.
-  --conduct <email>      The address for conduct reports, such as
-                         conduct@example.com. Default: the recorded value.
-  --holder <name>        The copyright holder. Default: the recorded value,
-                         or git's user.name.
-  --year <year>          The year. Default: the recorded value, or this year.
+  --codeowners <owners>      The code owners of every path, such as
+                             "@user @org/team". Default: the recorded value.
+  --conduct <email>          The address for conduct reports, such as
+                             conduct@example.com. Default: the recorded value.
+  --holder <name>            The copyright holder. Default: the recorded
+                             value, or git's user.name.
+  --repository <owner/name>  The repository on GitHub. Default: the recorded
+                             value, or what an origin remote on GitHub names.
+  --year <year>              The year. Default: the recorded value, or this
+                             year.
 
 Options for add:
   --force  Replace a file that differs from its template.
@@ -106,6 +112,7 @@ interface Flags {
   readonly force?: boolean | undefined;
   readonly help?: boolean | undefined;
   readonly holder?: string | undefined;
+  readonly repository?: string | undefined;
   readonly version?: boolean | undefined;
   readonly year?: string | undefined;
   readonly yes?: boolean | undefined;
@@ -122,7 +129,7 @@ type Given =
 An option that only some commands take.
 */
 type OptionName =
-  'codeowners' | 'conduct' | 'force' | 'holder' | 'year' | 'yes';
+  'codeowners' | 'conduct' | 'force' | 'holder' | 'repository' | 'year' | 'yes';
 
 /**
 The commands that take each option.
@@ -132,6 +139,7 @@ const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
   conduct: ['add', 'init'],
   force: ['add'],
   holder: ['add', 'init'],
+  repository: ['add', 'init'],
   year: ['add', 'init'],
   yes: ['init'],
 };
@@ -141,6 +149,7 @@ const optionNames: readonly OptionName[] = [
   'conduct',
   'force',
   'holder',
+  'repository',
   'year',
   'yes',
 ];
@@ -269,18 +278,25 @@ function contextOf(output: Output, environment: Environment): Context {
 }
 
 /**
-The address for conduct reports that `--conduct` gives, or why it cannot give
-one.
+The value a flag gives, when it has the form the value takes, or why it does
+not, with the form in words.
 */
-function givenAddress(text: string | undefined): Given {
+function givenMatching(
+  name: 'conduct' | 'repository' | 'year',
+  text: string | undefined,
+  form: {
+    readonly isValid: (text: string) => boolean;
+    readonly words: string;
+  },
+): Given {
   if (text === undefined) {
     return { kind: 'given', values: {} };
   }
-  return addressPattern.test(text)
-    ? { kind: 'given', values: { conduct: text } }
+  return form.isValid(text)
+    ? { kind: 'given', values: { [name]: text } }
     : {
         kind: 'invalid',
-        message: `--conduct needs an email address, not "${text}"`,
+        message: `--${name} needs ${form.words}, not "${text}"`,
       };
 }
 
@@ -307,35 +323,41 @@ function givenOwners(text: string | undefined): Given {
 }
 
 /**
-The values that `--codeowners`, `--conduct`, `--holder`, and `--year` give.
+The values that `--codeowners`, `--conduct`, `--holder`, `--repository`, and
+`--year` give, or why one of them cannot give its value.
 */
 function givenValues(flags: Flags): Given {
-  const owners = givenOwners(flags.codeowners);
-  if (owners.kind === 'invalid') {
-    return owners;
-  }
-  const address = givenAddress(flags.conduct);
-  if (address.kind === 'invalid') {
-    return address;
-  }
   if (flags.holder?.trim() === '') {
     return { kind: 'invalid', message: '--holder needs a name' };
   }
-  if (flags.year !== undefined && !yearPattern.test(flags.year)) {
-    return {
-      kind: 'invalid',
-      message: `--year needs four digits, not "${flags.year}"`,
-    };
-  }
-  return {
+  const holder: Given = {
     kind: 'given',
-    values: {
-      ...owners.values,
-      ...address.values,
-      ...(flags.holder !== undefined && { holder: flags.holder }),
-      ...(flags.year !== undefined && { year: flags.year }),
-    },
+    values: flags.holder === undefined ? {} : { holder: flags.holder },
   };
+  const given = [
+    givenOwners(flags.codeowners),
+    givenMatching('conduct', flags.conduct, {
+      isValid: (text) => addressPattern.test(text),
+      words: 'an email address',
+    }),
+    givenMatching('repository', flags.repository, {
+      isValid: isRepository,
+      words: 'the repository as owner/name',
+    }),
+    givenMatching('year', flags.year, {
+      isValid: (text) => yearPattern.test(text),
+      words: 'four digits',
+    }),
+    holder,
+  ];
+  const values: Record<string, string> = {};
+  for (const result of given) {
+    if (result.kind === 'invalid') {
+      return result;
+    }
+    Object.assign(values, result.values);
+  }
+  return { kind: 'given', values };
 }
 
 function initCommand(files: readonly string[], flags: Flags): Command {
@@ -401,6 +423,7 @@ function parse(argv: readonly string[]): Command {
         force: { type: 'boolean' },
         help: { short: 'h', type: 'boolean' },
         holder: { type: 'string' },
+        repository: { type: 'string' },
         version: { type: 'boolean' },
         year: { type: 'string' },
         yes: { type: 'boolean' },

@@ -19,7 +19,9 @@ const publishedFiles = [
   'templates/.github/ISSUE_TEMPLATE/task.yml',
   'templates/.github/PULL_REQUEST_TEMPLATE.md',
   'templates/CODE_OF_CONDUCT.md',
+  'templates/CONTRIBUTING.md',
   'templates/LICENSE',
+  'templates/SECURITY.md',
 ];
 
 /**
