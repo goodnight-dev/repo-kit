@@ -1,5 +1,25 @@
 # @goodnight-dev/repo-kit
 
+## 0.5.0
+
+### Minor Changes
+
+- 06da42f: Add the security policy template, a seeded one:
+  `SECURITY.md` says which versions get security fixes and links to
+  the repository's private vulnerability reporting on GitHub. The link
+  takes the repository as a value, `owner/name`, which repo-kit reads
+  from an `origin` remote on GitHub, in any of git's URL forms, or
+  takes from `--repository`, such as
+  `--repository octo-org/octo-repo`. With an origin on another host,
+  or none, `repo-kit add` and `repo-kit init` need the flag.
+- b0d78bf: Add the contributing guide template, a seeded one:
+  `CONTRIBUTING.md` covers the path from issue to merge, with a branch
+  per issue, Conventional Commits that end `refs: #<issue>`, signed
+  commits, and pull requests that merge with a merge commit, and
+  points to the code of conduct and the security policy. Comments mark
+  where a repository describes its own setup, checks, tools, and
+  releases. It takes no values.
+
 ## 0.4.0
 
 ### Minor Changes
