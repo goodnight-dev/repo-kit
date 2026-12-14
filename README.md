@@ -10,15 +10,15 @@ ones nobody has edited.
 
 ## Status
 
-Early development. `init`, `add`, and `check` work with twelve
+Early development. `init`, `add`, and `check` work with thirteen
 templates: the license, the code of conduct, the contributing guide,
-the security policy, the EditorConfig, `.gitattributes`, and the
-GitHub files, which are CODEOWNERS, the three issue forms with their
-`config.yml`, and the pull request template. `add` and `check` came in
-0.1.0, the first release with commands, `init` and `.gitattributes` in
-0.2.0, the GitHub files in 0.3.0, and the contributing guide and the
-security policy in 0.5.0; version 0.0.0 on npm only holds the
-package's name.
+the security policy, the README, the EditorConfig, `.gitattributes`,
+and the GitHub files, which are CODEOWNERS, the three issue forms with
+their `config.yml`, and the pull request template. `add` and `check`
+came in 0.1.0, the first release with commands, `init` and
+`.gitattributes` in 0.2.0, the GitHub files in 0.3.0, the contributing
+guide and the security policy in 0.5.0, and the README in 0.6.0;
+version 0.0.0 on npm only holds the package's name.
 
 ## Usage
 
@@ -49,21 +49,25 @@ policy takes the repository on GitHub, as `owner/name`, for its link
 to private vulnerability reporting: `--repository` gives it, and
 without the flag, repo-kit takes the recorded value, or else the
 repository that an `origin` remote on github.com names, in any of
-git's URL forms. Two values come only from a flag or the manifest.
-CODEOWNERS takes the code owners, each a user, a team, or an email
-address, as in `--codeowners "@user @org/team"`: nothing in a
-repository says who should review it. The code of conduct takes the
-address for conduct reports, as in `--conduct conduct@example.com`:
-repo-kit never reads it from git, since a git email address is often a
-personal one and a code of conduct is public. When values are missing,
-`init` and `add` write nothing and name each one with its flag.
+git's URL forms. The README takes the repository as well, for its CI
+badge, and the repository's name, for its title: `--name` gives it,
+and without the flag, repo-kit takes the recorded value, or else the
+part of the repository after the slash, so `--repository` alone gives
+both. Two values come only from a flag or the manifest. CODEOWNERS
+takes the code owners, each a user, a team, or an email address, as in
+`--codeowners "@user @org/team"`: nothing in a repository says who
+should review it. The code of conduct takes the address for conduct
+reports, as in `--conduct conduct@example.com`: repo-kit never reads
+it from git, since a git email address is often a personal one and a
+code of conduct is public. When values are missing, `init` and `add`
+write nothing and name each one with its flag.
 
 Each template is synced or seeded, and `repo-kit --help` lists which.
 A synced copy follows its template, and `check` compares the two. A
-seeded copy, such as the pull request template, the contributing
-guide, or the security policy, is a starting point that the repository
-makes its own: repo-kit writes it once and records it, and `check`
-only looks for it.
+seeded copy, such as the README, the pull request template, the
+contributing guide, or the security policy, is a starting point that
+the repository makes its own: repo-kit writes it once and records it,
+and `check` only looks for it.
 
 The issue forms apply the labels `bug`, `enhancement`, and `task`.
 GitHub creates the first two in every repository; create `task` as
