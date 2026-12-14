@@ -38,6 +38,7 @@ Templates:
   .github/ISSUE_TEMPLATE/task.yml             synced
   .github/PULL_REQUEST_TEMPLATE.md            seeded
   CODE_OF_CONDUCT.md                          synced
+  CONTRIBUTING.md                             seeded
   LICENSE                                     synced
   SECURITY.md                                 seeded
 check compares a synced copy with its template. A seeded copy is the

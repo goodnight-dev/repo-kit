@@ -48,6 +48,10 @@
       "template": "CODE_OF_CONDUCT.md",
       "blob": "5f70de4fd3d368f392226f791d281631a24d991b"
     },
+    "CONTRIBUTING.md": {
+      "template": "CONTRIBUTING.md",
+      "blob": "00306d16db6a32d08cb6463dee7db5052642cc19"
+    },
     "LICENSE": {
       "template": "LICENSE",
       "blob": "1b0b656a889e9d912fe6588c3b878a4800a2e0a8"

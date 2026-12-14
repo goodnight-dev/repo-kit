@@ -94,6 +94,7 @@ describe('templates', () => {
   it('seeds the starting points, and syncs the rest', () => {
     expect(templatePaths.filter((file) => isSeeded(file))).toStrictEqual([
       '.github/PULL_REQUEST_TEMPLATE.md',
+      'CONTRIBUTING.md',
       'SECURITY.md',
     ]);
     expect(isSeeded('README.md')).toBe(false);
