@@ -21,6 +21,7 @@ const publishedFiles = [
   'templates/CODE_OF_CONDUCT.md',
   'templates/CONTRIBUTING.md',
   'templates/LICENSE',
+  'templates/README.md',
   'templates/SECURITY.md',
 ];
 

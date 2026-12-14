@@ -29,6 +29,8 @@ const holder = 'Ada Lovelace';
 
 const licenseFile = 'LICENSE';
 
+const readmeFile = 'README.md';
+
 const securityFile = 'SECURITY.md';
 
 /**
@@ -37,6 +39,13 @@ for ada/engine, the tests' repository on GitHub, in a paragraph of its own.
 */
 const reportingLink =
   '\n\n[Report a vulnerability](https://github.com/ada/engine/security/advisories/new)\n\n';
+
+/**
+The title and the CI badge that the README writes for ada/engine, the tests'
+repository on GitHub, each in a paragraph of its own.
+*/
+const readmeHead =
+  '# engine\n\n[![CI](https://github.com/ada/engine/actions/workflows/ci.yml/badge.svg)](https://github.com/ada/engine/actions/workflows/ci.yml)\n\n';
 
 /**
 The values the tests' repositories give: git's user.name, and the year.
@@ -368,6 +377,60 @@ describe('repo-kit add', () => {
     expect(() => readText(root, securityFile)).toThrow('ENOENT');
   });
 
+  it('titles the README with the name that its origin gives on GitHub, and records it', async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'git@github.com:ada/engine.git');
+
+    expect(await capture(['add', readmeFile], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `Wrote ${readmeFile}.\n`,
+    });
+    expect(readText(root, readmeFile).slice(0, readmeHead.length)).toBe(
+      readmeHead,
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'values', 'name'],
+      'engine',
+    );
+  });
+
+  it("takes the README's name from --repository", async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'https://gitlab.com/ada/engine.git');
+    await capture(['add', readmeFile, '--repository', 'ada/engine'], root);
+
+    expect(readText(root, readmeFile).slice(0, readmeHead.length)).toBe(
+      readmeHead,
+    );
+  });
+
+  it('titles the README with --name over the name on GitHub', async () => {
+    const root = repository();
+    git(root, 'remote', 'add', 'origin', 'git@github.com:ada/engine.git');
+    await capture(['add', readmeFile, '--name', 'Analytical Engine'], root);
+
+    expect(readText(root, readmeFile).split('\n', 1)).toStrictEqual([
+      '# Analytical Engine',
+    ]);
+  });
+
+  it('asks for the repository alone when nothing gives it, even with a name', async () => {
+    const root = repository();
+    const missing = {
+      code: exitCode.failure,
+      stderr:
+        'repo-kit: nothing gives the repository on GitHub. Pass --repository <owner/name>.\n',
+      stdout: '',
+    };
+
+    expect(await capture(['add', readmeFile], root)).toStrictEqual(missing);
+    expect(
+      await capture(['add', readmeFile, '--name', 'engine'], root),
+    ).toStrictEqual(missing);
+    expect(() => readText(root, readmeFile)).toThrow('ENOENT');
+  });
+
   it('takes recorded values before what it detects', async () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
@@ -403,7 +466,7 @@ describe('repo-kit add', () => {
 
   it.each([
     [[], 'add needs the path of a template'],
-    [['README.md'], 'no template is written to "README.md"'],
+    [['CHANGELOG.md'], 'no template is written to "CHANGELOG.md"'],
     [['LICENSE', '--year', '26'], '--year needs four digits, not "26"'],
     [['LICENSE', '--holder', ' '], '--holder needs a name'],
     [['LICENSE', '--codeowners', ''], '--codeowners needs an owner'],
@@ -423,6 +486,18 @@ describe('repo-kit add', () => {
     [
       ['LICENSE', '--conduct', 'con)duct@example.com'],
       '--conduct needs an email address, not "con)duct@example.com"',
+    ],
+    [
+      ['LICENSE', '--name', ''],
+      '--name needs one line of text with no space at either end, not ""',
+    ],
+    [
+      ['LICENSE', '--name', ' engine'],
+      '--name needs one line of text with no space at either end, not " engine"',
+    ],
+    [
+      ['LICENSE', '--name', 'Analytical\nEngine'],
+      '--name needs one line of text with no space at either end, not "Analytical\nEngine"',
     ],
     [
       ['LICENSE', '--repository', 'engine'],

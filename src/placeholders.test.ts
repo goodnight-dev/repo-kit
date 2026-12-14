@@ -10,7 +10,7 @@ import {
   render,
   resolveValues,
 } from './placeholders.ts';
-import { testYear } from './testing.ts';
+import { temporaryRepository, testYear } from './testing.ts';
 
 // eslint-disable-next-line no-template-curly-in-string -- A GitHub Actions expression, which no placeholder may match.
 const actionsExpression = '${{ github.ref }}';
@@ -77,6 +77,37 @@ describe('resolveValues', () => {
         placeholderNamed('conduct'),
         placeholderNamed('codeowners'),
       ],
+    });
+  });
+
+  it("takes the repository's name from the repository given", () => {
+    expect(
+      resolveValues(['name'], { repository: 'ada/engine' }, context),
+    ).toStrictEqual({
+      kind: 'resolved',
+      values: { name: 'engine', repository: 'ada/engine' },
+    });
+  });
+
+  it('asks for the repository alone when nothing gives it or the name', () => {
+    expect(
+      resolveValues(
+        ['name', 'repository'],
+        {},
+        { ...context, root: temporaryRepository() },
+      ),
+    ).toStrictEqual({
+      kind: 'missing',
+      placeholders: [placeholderNamed('repository')],
+    });
+  });
+
+  it("asks for the repository's name when only the name is named", () => {
+    expect(
+      resolveValues(['name'], {}, { ...context, root: temporaryRepository() }),
+    ).toStrictEqual({
+      kind: 'missing',
+      placeholders: [placeholderNamed('name')],
     });
   });
 
