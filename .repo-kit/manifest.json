@@ -4,6 +4,7 @@
     "codeowners": "@iangoodnight",
     "conduct": "conduct@goodnight.dev",
     "holder": "Ian Goodnight",
+    "repository": "goodnight-dev/repo-kit",
     "year": "2026"
   },
   "stacks": [],
@@ -50,6 +51,10 @@
     "LICENSE": {
       "template": "LICENSE",
       "blob": "1b0b656a889e9d912fe6588c3b878a4800a2e0a8"
+    },
+    "SECURITY.md": {
+      "template": "SECURITY.md",
+      "blob": "5917a14dc1e63d7dc60f3e1d1a21c14f090982e3"
     }
   }
 }

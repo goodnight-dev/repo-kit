@@ -26,16 +26,31 @@ A value longer than any line a formatter wraps at.
 const longValue = 100;
 
 /**
+The longest owner and the longest repository name that GitHub allows.
+*/
+const longestOwner = 39;
+
+const longestName = 100;
+
+/**
 The values at both ends of the lengths a repository can hold: a single
-character, after the `@` of a code owner and before the domain of an address,
-and longer than any line. The year always has four digits.
+character, after the `@` of a code owner, before the domain of an address, and
+on each side of a repository's slash, and longer than any line, or as long as
+GitHub allows. The year always has four digits.
 */
 const samples: readonly Values[] = [
-  { codeowners: '@a', conduct: 'a@b.c', holder: 'A', year: '2026' },
+  {
+    codeowners: '@a',
+    conduct: 'a@b.c',
+    holder: 'A',
+    repository: 'a/b',
+    year: '2026',
+  },
   {
     codeowners: `@${'a'.repeat(longValue)}`,
     conduct: `${'a'.repeat(longValue)}@b.c`,
     holder: 'A'.repeat(longValue),
+    repository: `${'a'.repeat(longestOwner)}/${'b'.repeat(longestName)}`,
     year: '2026',
   },
 ];
@@ -76,9 +91,10 @@ describe('templates', () => {
     expect(isTemplatePath('README.md')).toBe(false);
   });
 
-  it('seeds the pull request template, and syncs the rest', () => {
+  it('seeds the starting points, and syncs the rest', () => {
     expect(templatePaths.filter((file) => isSeeded(file))).toStrictEqual([
       '.github/PULL_REQUEST_TEMPLATE.md',
+      'SECURITY.md',
     ]);
     expect(isSeeded('README.md')).toBe(false);
   });

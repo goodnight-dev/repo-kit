@@ -20,6 +20,7 @@ const publishedFiles = [
   'templates/.github/PULL_REQUEST_TEMPLATE.md',
   'templates/CODE_OF_CONDUCT.md',
   'templates/LICENSE',
+  'templates/SECURITY.md',
 ];
 
 /**

@@ -47,6 +47,8 @@ describe('repo-kit', () => {
       'conduct@example.com',
       '--holder',
       'Ada',
+      '--repository',
+      'ada/engine',
     ];
     const result = repositoryKit(root, 'init', ...values);
 

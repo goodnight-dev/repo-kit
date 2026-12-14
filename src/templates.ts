@@ -37,6 +37,7 @@ export const templates: readonly Template[] = [
   { file: '.github/PULL_REQUEST_TEMPLATE.md', kind: 'seeded' },
   { file: 'CODE_OF_CONDUCT.md', kind: 'synced' },
   { file: 'LICENSE', kind: 'synced' },
+  { file: 'SECURITY.md', kind: 'seeded' },
 ];
 
 /**
