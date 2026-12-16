@@ -10,14 +10,15 @@ ones nobody has edited.
 
 ## Status
 
-Early development. `init`, `add`, and `check` work with thirteen
+Early development. `init`, `add`, and `check` work with fourteen
 templates: the license, the code of conduct, the contributing guide,
 the security policy, the README, the EditorConfig, `.gitattributes`,
-and the GitHub files, which are CODEOWNERS, the three issue forms with
-their `config.yml`, and the pull request template. `add` and `check`
-came in 0.1.0, the first release with commands, `init` and
-`.gitattributes` in 0.2.0, the GitHub files in 0.3.0, the contributing
-guide and the security policy in 0.5.0, and the README in 0.6.0;
+Dependabot's settings, and the GitHub files, which are CODEOWNERS, the
+three issue forms with their `config.yml`, and the pull request
+template. `add` and `check` came in 0.1.0, the first release with
+commands, `init` and `.gitattributes` in 0.2.0, the GitHub files in
+0.3.0, the contributing guide and the security policy in 0.5.0, the
+README in 0.6.0, and Dependabot's settings and the stacks in 0.7.0;
 version 0.0.0 on npm only holds the package's name.
 
 ## Usage
@@ -62,6 +63,23 @@ it from git, since a git email address is often a personal one and a
 code of conduct is public. When values are missing, `init` and `add`
 write nothing and name each one with its flag.
 
+A template can have parts for stacks, what a repository is built with,
+and a copy keeps only the parts for the repository's own stacks. There
+are seven stacks, each found by what sits at the repository's root:
+`docker` by a `Dockerfile`, `go` by `go.mod`, `node` by
+`package.json`, `perl` by `cpanfile`, `python` by `pyproject.toml`,
+`react` by a `package.json` that names `react` in its `dependencies`,
+`devDependencies`, or `peerDependencies`, and `typescript` by
+`tsconfig.json`. `--stacks` gives them to `init` and `add`, as in
+`--stacks node,go`, and without the flag, repo-kit takes the recorded
+stacks, or else, when it writes a template that has parts, the stacks
+it finds, which it names. An empty list in the manifest, which every
+manifest written before 0.7.0 holds, counts as none recorded. repo-kit
+searches only the root: a repository whose code sits in subfolders
+names its stacks with the flag, and keeps its own Dependabot settings,
+since each entry of the template looks at the root. `check` compares a
+copy with its template for the recorded stacks, and never searches.
+
 Each template is synced or seeded, and `repo-kit --help` lists which.
 A synced copy follows its template, and `check` compares the two. A
 seeded copy, such as the README, the pull request template, the
@@ -73,6 +91,25 @@ The issue forms apply the labels `bug`, `enhancement`, and `task`.
 GitHub creates the first two in every repository; create `task` as
 well, since GitHub skips a label that does not exist, and says
 nothing.
+
+Dependabot's settings, `.github/dependabot.yml`, have an entry for
+GitHub Actions in every repository, and one for each ecosystem that
+the stacks need: npm for `node`, `typescript`, or `react`, uv for
+`python`, Go modules for `go`, and Docker for `docker`. Dependabot has
+no ecosystem for Perl. Each entry runs weekly on Monday and holds a
+new release for three days before it proposes it. Minor and patch
+updates share one pull request, each major update gets its own, and
+the titles take the form of Conventional Commits, such as
+`chore(deps): bump ...`. zizmor's `dependabot-cooldown` audit asks for
+seven days unless its settings say otherwise, so a repository that
+runs zizmor sets the days to three in `.github/zizmor.yml`:
+
+```yaml
+rules:
+  dependabot-cooldown:
+    config:
+      days: 3
+```
 
 `add <file>...` writes the templates named, and records them. `add`
 replaces a file only when it already matches its template, or when it
