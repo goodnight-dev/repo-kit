@@ -267,6 +267,7 @@ describe('repo-kit check', () => {
       ['--repository', 'ada/engine'],
       '--repository applies only to add and init',
     ],
+    [['--stacks', 'node'], '--stacks applies only to add and init'],
     [['--yes'], '--yes applies only to init'],
   ])('rejects check %j as a usage error', async (argv, message) => {
     const result = await capture(['check', ...argv], temporaryRepository());

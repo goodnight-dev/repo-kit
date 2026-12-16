@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { selectParts } from './parts.ts';
+import { hasParts, selectParts } from './parts.ts';
 
 /**
 A template with a base and two parts, laid out as Dependabot's settings are:
@@ -18,6 +18,16 @@ const template = `updates:
   - package-ecosystem: gomod
   # repo-kit end
 `;
+
+describe('hasParts', () => {
+  it('finds a template with parts', () => {
+    expect(hasParts(template)).toBe(true);
+  });
+
+  it('finds none in a template without them', () => {
+    expect(hasParts('root = true\n# repo-kit end\n')).toBe(false);
+  });
+});
 
 describe('selectParts', () => {
   it('returns a template without parts as it is', () => {

@@ -29,6 +29,13 @@ A line that closes a part.
 const closing = /^\s*# repo-kit end$/v;
 
 /**
+Whether a template has parts, so that the repository's stacks decide its text.
+*/
+export function hasParts(text: string): boolean {
+  return text.split('\n').some((line) => opening.test(line));
+}
+
+/**
 A template's text for a repository's stacks (ADR 0011): its base, and each
 part for any of those stacks, without the markers. A part left out takes the
 blank line right before it, so the lines around it keep one blank line

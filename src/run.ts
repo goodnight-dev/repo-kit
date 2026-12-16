@@ -10,6 +10,7 @@ import { init, type InitOptions } from './commands/init.ts';
 import { type Context, exitCode, type Output } from './context.ts';
 import { topLevel } from './git.ts';
 import { isRepository } from './github.ts';
+import { isStack, sortedStacks, type Stack, stackNames } from './stacks.ts';
 import { isTemplatePath } from './templates.ts';
 
 /**
@@ -58,6 +59,10 @@ Options for add and init:
                              GitHub.
   --repository <owner/name>  The repository on GitHub. Default: the recorded
                              value, or what an origin remote on GitHub names.
+  --stacks <names>           The repository's stacks, such as node,go, from
+                             docker, go, node, perl, python, react, and
+                             typescript. Default: the recorded stacks, or
+                             those found at the repository's root.
   --year <year>              The year. Default: the recorded value, or this
                              year.
 
@@ -119,6 +124,7 @@ interface Flags {
   readonly holder?: string | undefined;
   readonly name?: string | undefined;
   readonly repository?: string | undefined;
+  readonly stacks?: string | undefined;
   readonly version?: boolean | undefined;
   readonly year?: string | undefined;
   readonly yes?: boolean | undefined;
@@ -132,6 +138,13 @@ type Given =
   | { readonly kind: 'invalid'; readonly message: string };
 
 /**
+The stacks that `--stacks` gives, if it is given, or why it cannot give them.
+*/
+type GivenStacks =
+  | { readonly kind: 'given'; readonly stacks: readonly Stack[] | undefined }
+  | { readonly kind: 'invalid'; readonly message: string };
+
+/**
 An option that only some commands take.
 */
 type OptionName =
@@ -141,6 +154,7 @@ type OptionName =
   | 'holder'
   | 'name'
   | 'repository'
+  | 'stacks'
   | 'year'
   | 'yes';
 
@@ -154,6 +168,7 @@ const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
   holder: ['add', 'init'],
   name: ['add', 'init'],
   repository: ['add', 'init'],
+  stacks: ['add', 'init'],
   year: ['add', 'init'],
   yes: ['init'],
 };
@@ -165,9 +180,17 @@ const optionNames: readonly OptionName[] = [
   'holder',
   'name',
   'repository',
+  'stacks',
   'year',
   'yes',
 ];
+
+/**
+The stacks, as a choice of one, for a message that names them all.
+*/
+const stackChoice = new Intl.ListFormat('en', { type: 'disjunction' }).format(
+  stackNames,
+);
 
 /**
 A name that a heading holds as it is: one line, with no space at either end.
@@ -242,11 +265,16 @@ function addCommand(files: readonly string[], flags: Flags): Command {
   if (given.kind === 'invalid') {
     return given;
   }
+  const stacks = givenStacks(flags.stacks);
+  if (stacks.kind === 'invalid') {
+    return stacks;
+  }
   return {
     kind: 'add',
     options: {
       force: flags.force ?? false,
       paths: [...new Set(files)],
+      stacks: stacks.stacks,
       values: given.values,
     },
   };
@@ -343,6 +371,30 @@ function givenOwners(text: string | undefined): Given {
 }
 
 /**
+The stacks that `--stacks` gives, separated by commas, sorted by name and each
+once, or why it cannot give them.
+*/
+function givenStacks(text: string | undefined): GivenStacks {
+  if (text === undefined) {
+    return { kind: 'given', stacks: undefined };
+  }
+  if (text.trim() === '') {
+    return { kind: 'invalid', message: '--stacks needs a stack' };
+  }
+  const names = text.split(',').map((name) => name.trim());
+  const unknown = names.find((name) => !isStack(name));
+  return unknown === undefined
+    ? {
+        kind: 'given',
+        stacks: sortedStacks(names.filter((name) => isStack(name))),
+      }
+    : {
+        kind: 'invalid',
+        message: `--stacks needs each stack as ${stackChoice}, not "${unknown}"`,
+      };
+}
+
+/**
 The values that `--codeowners`, `--conduct`, `--holder`, `--name`,
 `--repository`, and `--year` give, or why one of them cannot give its value.
 */
@@ -396,9 +448,17 @@ function initCommand(files: readonly string[], flags: Flags): Command {
   if (given.kind === 'invalid') {
     return given;
   }
+  const stacks = givenStacks(flags.stacks);
+  if (stacks.kind === 'invalid') {
+    return stacks;
+  }
   return {
     kind: 'init',
-    options: { values: given.values, yes: flags.yes ?? false },
+    options: {
+      stacks: stacks.stacks,
+      values: given.values,
+      yes: flags.yes ?? false,
+    },
   };
 }
 
@@ -449,6 +509,7 @@ function parse(argv: readonly string[]): Command {
         holder: { type: 'string' },
         name: { type: 'string' },
         repository: { type: 'string' },
+        stacks: { type: 'string' },
         version: { type: 'boolean' },
         year: { type: 'string' },
         yes: { type: 'boolean' },

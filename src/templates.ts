@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { hasParts, selectParts } from './parts.ts';
+import {
+  type ResolvedStacks,
+  resolveStacks,
+  type StackSources,
+} from './stacks.ts';
+
 /**
 How a copy relates to its template once repo-kit writes it (ADR 0002). A
 synced copy follows its template, and `check` compares the two. A seeded copy
@@ -15,6 +22,18 @@ root. The template lives at the same path under `templates/`.
 export interface Template {
   readonly file: string;
   readonly kind: Kind;
+}
+
+/**
+Templates read for a repository: each with the parts for its stacks, and the
+stacks that selected them.
+*/
+export interface TemplatesFor {
+  readonly stacks: ResolvedStacks;
+  readonly templates: readonly {
+    readonly file: string;
+    readonly template: string;
+  }[];
 }
 
 /**
@@ -72,4 +91,28 @@ parts for every stack between their markers.
 */
 export function readTemplate(templatePath: string): string {
   return readFileSync(path.join(templatesDirectory, templatePath), 'utf8');
+}
+
+/**
+The templates for a repository's copies, by their paths, each with the parts
+for the repository's stacks: those given, else those recorded, else, when a
+template has parts, those found at the repository's root (ADR 0011).
+*/
+export function templatesFor(
+  paths: readonly string[],
+  sources: Omit<StackSources, 'hasParts'>,
+  root: string,
+): TemplatesFor {
+  const stored = paths.map((file) => ({ file, template: readTemplate(file) }));
+  const stacks = resolveStacks(
+    { ...sources, hasParts: stored.some(({ template }) => hasParts(template)) },
+    root,
+  );
+  return {
+    stacks,
+    templates: stored.map(({ file, template }) => ({
+      file,
+      template: selectParts(template, stacks.stacks),
+    })),
+  };
 }

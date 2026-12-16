@@ -137,6 +137,75 @@ describe('repo-kit add', () => {
     );
   });
 
+  it('finds the stacks at the root for a template with parts, and records them', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+    writeText(root, 'go.mod', 'module example.com/engine\n');
+
+    expect(await capture(['add', dependabotFile], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `Found the stacks go and node at the repository's root.\nWrote ${dependabotFile}.\n`,
+    });
+    expect(readText(root, dependabotFile)).toBe(
+      selectParts(readTemplate(dependabotFile), ['go', 'node']),
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'stacks'],
+      ['go', 'node'],
+    );
+  });
+
+  it('says so when it finds no stacks at the root', async () => {
+    const root = repository();
+
+    expect(await capture(['add', dependabotFile], root)).toHaveProperty(
+      'stdout',
+      `Found no stacks at the repository's root.\nWrote ${dependabotFile}.\n`,
+    );
+    expect(readManifest(root)).toHaveProperty(['manifest', 'stacks'], []);
+  });
+
+  it('looks for no stacks for templates without parts', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+
+    expect(await capture(['add', 'LICENSE'], root)).toHaveProperty(
+      'stdout',
+      'Wrote LICENSE.\n',
+    );
+    expect(readManifest(root)).toHaveProperty(['manifest', 'stacks'], []);
+  });
+
+  it('takes --stacks over what it finds, and records them', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+
+    expect(
+      await capture(['add', dependabotFile, '--stacks', 'docker'], root),
+    ).toHaveProperty('stdout', `Wrote ${dependabotFile}.\n`);
+    expect(readText(root, dependabotFile)).toBe(
+      selectParts(readTemplate(dependabotFile), ['docker']),
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'stacks'],
+      ['docker'],
+    );
+  });
+
+  it('records --stacks sorted by name and each once, with any template', async () => {
+    const root = repository();
+    await capture(
+      ['add', 'LICENSE', '--stacks', 'typescript, node,node'],
+      root,
+    );
+
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'stacks'],
+      ['node', 'typescript'],
+    );
+  });
+
   it('records a file that already matches its template', async () => {
     const root = repository();
     writeText(root, 'LICENSE', license());
@@ -527,6 +596,15 @@ describe('repo-kit add', () => {
     [
       ['LICENSE', '--repository', 'https://github.com/ada/engine'],
       '--repository needs the repository as owner/name, not "https://github.com/ada/engine"',
+    ],
+    [['LICENSE', '--stacks', ''], '--stacks needs a stack'],
+    [
+      ['LICENSE', '--stacks', 'node,rust'],
+      '--stacks needs each stack as docker, go, node, perl, python, react, or typescript, not "rust"',
+    ],
+    [
+      ['LICENSE', '--stacks', 'node,'],
+      '--stacks needs each stack as docker, go, node, perl, python, react, or typescript, not ""',
     ],
     [['LICENSE', '--yes'], '--yes applies only to init'],
   ])('rejects add %j as a usage error', async (argv, message) => {

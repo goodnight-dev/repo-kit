@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { Values } from './placeholders.ts';
 
+import { isObject, type JsonObject } from './json.ts';
 import { isStack, sortedStacks, type Stack } from './stacks.ts';
 
 /**
@@ -64,8 +65,6 @@ export type Parsed =
 A repository's manifest, read from disk.
 */
 export type Read = Parsed | { readonly kind: 'missing' };
-
-type JsonObject = Readonly<Record<string, unknown>>;
 
 /**
 A git blob id: 40 hexadecimal digits in lowercase.
@@ -174,10 +173,6 @@ function byKey(
   [right]: readonly [string, unknown],
 ): number {
   return left.localeCompare(right, 'en');
-}
-
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isStringArray(value: unknown): value is readonly string[] {

@@ -8,7 +8,7 @@
     "repository": "goodnight-dev/repo-kit",
     "year": "2026"
   },
-  "stacks": [],
+  "stacks": ["node", "typescript"],
   "files": {
     ".editorconfig": {
       "template": ".editorconfig",
@@ -21,6 +21,11 @@
     ".github/CODEOWNERS": {
       "template": ".github/CODEOWNERS",
       "blob": "21e5e81cb2b4ffff58e3fe39ec1cafd86dd3ef8d"
+    },
+    ".github/dependabot.yml": {
+      "template": ".github/dependabot.yml",
+      "blob": "57ac4554e57fcd18d848e2185cf4ba9ab7f2f5e2",
+      "reason": "Holds back the @types/node and TypeScript majors, and ties the cooldown to pnpm's minimumReleaseAge."
     },
     ".github/ISSUE_TEMPLATE/bug_report.yml": {
       "template": ".github/ISSUE_TEMPLATE/bug_report.yml",
