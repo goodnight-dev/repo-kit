@@ -81,6 +81,15 @@ describe('formatManifest', () => {
     expect(await format(text, { ...options, filepath: file })).toBe(text);
   });
 
+  it('writes the stacks sorted by name, each once', () => {
+    expect(
+      formatManifest({
+        ...emptyManifest,
+        stacks: ['typescript', 'node', 'typescript'],
+      }),
+    ).toContain('\n  "stacks": ["node", "typescript"],\n');
+  });
+
   it('writes a manifest that reads back the same', () => {
     expect(parseManifest(formatManifest(manifest))).toStrictEqual({
       kind: 'read',
@@ -117,6 +126,10 @@ describe('parseManifest', () => {
     [
       '{"files": {}, "stacks": "node", "values": {}, "version": 1}',
       'needs "stacks", a list of strings',
+    ],
+    [
+      '{"files": {}, "stacks": ["node", "rust"], "values": {}, "version": 1}',
+      'lists an unknown stack, "rust"',
     ],
     [
       '{"files": [], "stacks": [], "values": {}, "version": 1}',

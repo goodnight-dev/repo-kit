@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import type { Values } from './placeholders.ts';
 
+import { isStack, sortedStacks, type Stack } from './stacks.ts';
+
 /**
 Where the manifest lives, from the repository's root.
 */
@@ -44,7 +46,7 @@ export interface Manifest {
   /**
   The repository's stacks, which select the parts of a template that apply.
   */
-  readonly stacks: readonly string[];
+  readonly stacks: readonly Stack[];
   /**
   The values the templates are rendered with.
   */
@@ -86,8 +88,8 @@ export const emptyManifest: Manifest = { files: {}, stacks: [], values: {} };
 /**
 The text of a manifest, in the layout Prettier prints JSON in, so a
 repository's formatter leaves it as written: two spaces of indent, objects
-expanded, the stacks on one line, and a final newline. Values and copies are
-sorted by name and path.
+expanded, the stacks on one line, and a final newline. Values, stacks, and
+copies are sorted by name and path, and each stack is listed once.
 */
 export function formatManifest(manifest: Manifest): string {
   const values = Object.entries(manifest.values)
@@ -96,7 +98,9 @@ export function formatManifest(manifest: Manifest): string {
   const files = Object.entries(manifest.files)
     .toSorted(byKey)
     .map(([file, copy]) => [file, printCopy(copy)] as const);
-  const stacks = manifest.stacks.map((stack) => JSON.stringify(stack));
+  const stacks = sortedStacks(manifest.stacks).map((stack) =>
+    JSON.stringify(stack),
+  );
   const text = printObject(
     [
       ['version', formatVersion.toString()],
@@ -132,12 +136,13 @@ export function parseManifest(text: string): Parsed {
   if (problem !== undefined) {
     return { kind: 'invalid', message: problem };
   }
-  const { stacks, values } = value;
+  const { values } = value;
   if (!isStringRecord(values)) {
     return { kind: 'invalid', message: 'needs "values", an object of strings' };
   }
-  if (!isStringArray(stacks)) {
-    return { kind: 'invalid', message: 'needs "stacks", a list of strings' };
+  const stacks = parseStacks(value['stacks']);
+  if (typeof stacks === 'string') {
+    return { kind: 'invalid', message: stacks };
   }
   const files = parseFiles(value['files']);
   return typeof files === 'string'
@@ -231,6 +236,19 @@ function parseFiles(value: unknown): Readonly<Record<string, Copy>> | string {
     files[file] = copy;
   }
   return files;
+}
+
+/**
+The stacks, or what is wrong with them.
+*/
+function parseStacks(value: unknown): readonly Stack[] | string {
+  if (!isStringArray(value)) {
+    return 'needs "stacks", a list of strings';
+  }
+  const unknown = value.find((name) => !isStack(name));
+  return unknown === undefined
+    ? value.filter((name) => isStack(name))
+    : `lists an unknown stack, "${unknown}"`;
 }
 
 function printCopy(copy: Copy): string {

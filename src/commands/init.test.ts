@@ -10,6 +10,7 @@ import {
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import { selectParts } from '../parts.ts';
 import { render, type Values } from '../placeholders.ts';
 import { readTemplate, templatePaths } from '../templates.ts';
 import {
@@ -93,11 +94,15 @@ function outcomes(lines: Readonly<Record<string, string>> = {}): string {
 }
 
 /**
-Each template, as it renders with the values given.
+Each template, as it renders with the values given, for a repository that
+records no stacks, as the tests' repositories record none.
 */
 function rendered(values: Values = testValues): Record<string, string> {
   return Object.fromEntries(
-    templatePaths.map((file) => [file, render(readTemplate(file), values)]),
+    templatePaths.map((file) => [
+      file,
+      render(selectParts(readTemplate(file), []), values),
+    ]),
   );
 }
 

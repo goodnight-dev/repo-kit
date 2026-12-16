@@ -35,6 +35,7 @@ export const templates: readonly Template[] = [
   { file: '.github/ISSUE_TEMPLATE/feature_request.yml', kind: 'synced' },
   { file: '.github/ISSUE_TEMPLATE/task.yml', kind: 'synced' },
   { file: '.github/PULL_REQUEST_TEMPLATE.md', kind: 'seeded' },
+  { file: '.github/dependabot.yml', kind: 'synced' },
   { file: 'CODE_OF_CONDUCT.md', kind: 'synced' },
   { file: 'CONTRIBUTING.md', kind: 'seeded' },
   { file: 'LICENSE', kind: 'synced' },
@@ -66,7 +67,8 @@ export function isTemplatePath(file: string): boolean {
 }
 
 /**
-The text of a template, as it is stored, with its placeholders.
+The text of a template, as it is stored, with its placeholders, and with the
+parts for every stack between their markers.
 */
 export function readTemplate(templatePath: string): string {
   return readFileSync(path.join(templatesDirectory, templatePath), 'utf8');

@@ -20,6 +20,8 @@ import {
   writeText,
 } from '../testing.ts';
 
+const dependabotFile = '.github/dependabot.yml';
+
 const ownLicense = 'A license of the repository’s own.\n';
 
 const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
@@ -167,6 +169,31 @@ describe('repo-kit check', () => {
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout: `.editorconfig: current\n${pullRequestTemplate}: missing\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
+    });
+  });
+
+  it('compares a copy with its template for the recorded stacks', async () => {
+    const root = temporaryRepository();
+    writeManifest(root, { ...emptyManifest, stacks: ['node'] });
+    await capture(['add', dependabotFile], root);
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${dependabotFile}: current\n`,
+    });
+  });
+
+  it('fails on an unedited copy once the recorded stacks change', async () => {
+    const root = temporaryRepository();
+    writeManifest(root, { ...emptyManifest, stacks: ['node'] });
+    await capture(['add', dependabotFile], root);
+    writeManifest(root, { ...manifestOf(root), stacks: ['go', 'node'] });
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
+      stdout: `${dependabotFile}: behind its template, and unedited: repo-kit add ${dependabotFile} updates it\n`,
     });
   });
 

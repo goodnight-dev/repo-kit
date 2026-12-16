@@ -3,8 +3,14 @@ import path from 'node:path';
 
 import { blobId } from '../blob.ts';
 import { type Context, exitCode } from '../context.ts';
-import { type Copy, manifestPath, readManifest } from '../manifest.ts';
-import { placeholderNames, render, type Values } from '../placeholders.ts';
+import {
+  type Copy,
+  type Manifest,
+  manifestPath,
+  readManifest,
+} from '../manifest.ts';
+import { selectParts } from '../parts.ts';
+import { placeholderNames, render } from '../placeholders.ts';
 import { isSeeded, isTemplatePath, readTemplate } from '../templates.ts';
 
 /**
@@ -39,12 +45,11 @@ export function check(context: Context): number {
     context.output.stderr(`repo-kit: ${manifestPath} ${read.message}.\n`);
     return exitCode.failure;
   }
-  const { files, values } = read.manifest;
-  const reports = Object.entries(files)
+  const reports = Object.entries(read.manifest.files)
     .toSorted(([left], [right]) => left.localeCompare(right, 'en'))
     .map(([file, copy]) => ({
       file,
-      ...compare(file, copy, values, context.root),
+      ...compare(file, copy, read.manifest, context.root),
     }));
   if (reports.length === 0) {
     context.output.stdout(`${manifestPath} records no copies.\n`);
@@ -65,14 +70,15 @@ export function check(context: Context): number {
 }
 
 /**
-Compares a copy with its template, rendered with the recorded values. A copy
-that matches neither its template nor the text repo-kit wrote has been edited.
-A seeded copy is only looked for, since its text is the repository's own.
+Compares a copy with its template, with the parts for the recorded stacks and
+rendered with the recorded values. A copy that matches neither its template
+nor the text repo-kit wrote has been edited. A seeded copy is only looked for,
+since its text is the repository's own.
 */
 function compare(
   file: string,
   copy: Copy,
-  values: Values,
+  { stacks, values }: Manifest,
   root: string,
 ): Report {
   if (!isTemplatePath(copy.template)) {
@@ -87,7 +93,7 @@ function compare(
       ? { failing: false, text: "seeded, so its text is the repository's own" }
       : { failing: true, text: 'missing' };
   }
-  const template = readTemplate(copy.template);
+  const template = selectParts(readTemplate(copy.template), stacks);
   const unfilled = placeholderNames(template).find(
     (name) => values[name] === undefined,
   );

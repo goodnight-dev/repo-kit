@@ -10,6 +10,7 @@ import {
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import { selectParts } from '../parts.ts';
 import {
   missingValues,
   placeholderNames,
@@ -59,7 +60,7 @@ export function add(options: AddOptions, context: Context): number {
   const manifest = read.kind === 'read' ? read.manifest : emptyManifest;
   const templates = options.paths.map((file) => ({
     file,
-    template: readTemplate(file),
+    template: selectParts(readTemplate(file), manifest.stacks),
   }));
   const resolved = resolveValues(
     templates.flatMap(({ template }) => placeholderNames(template)),

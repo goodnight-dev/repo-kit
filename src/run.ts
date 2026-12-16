@@ -37,6 +37,7 @@ Templates:
   .github/ISSUE_TEMPLATE/feature_request.yml  synced
   .github/ISSUE_TEMPLATE/task.yml             synced
   .github/PULL_REQUEST_TEMPLATE.md            seeded
+  .github/dependabot.yml                      synced
   CODE_OF_CONDUCT.md                          synced
   CONTRIBUTING.md                             seeded
   LICENSE                                     synced

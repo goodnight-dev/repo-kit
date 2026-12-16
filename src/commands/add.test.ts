@@ -10,6 +10,7 @@ import {
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import { selectParts } from '../parts.ts';
 import { render, type Values } from '../placeholders.ts';
 import { readTemplate } from '../templates.ts';
 import {
@@ -24,6 +25,8 @@ import {
 const codeOfConductFile = 'CODE_OF_CONDUCT.md';
 
 const codeownersFile = '.github/CODEOWNERS';
+
+const dependabotFile = '.github/dependabot.yml';
 
 const holder = 'Ada Lovelace';
 
@@ -114,6 +117,24 @@ describe('repo-kit add', () => {
       'Wrote LICENSE.\nWrote .editorconfig.\nWrote CODE_OF_CONDUCT.md.\n',
     );
     expect(readText(root, '.editorconfig')).toBe(readTemplate('.editorconfig'));
+  });
+
+  it('writes the parts of a template for the recorded stacks, and keeps the stacks', async () => {
+    const root = repository();
+    writeManifest(root, { ...emptyManifest, stacks: ['go', 'node'] });
+
+    expect(await capture(['add', dependabotFile], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `Wrote ${dependabotFile}.\n`,
+    });
+    expect(readText(root, dependabotFile)).toBe(
+      selectParts(readTemplate(dependabotFile), ['go', 'node']),
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'stacks'],
+      ['go', 'node'],
+    );
   });
 
   it('records a file that already matches its template', async () => {

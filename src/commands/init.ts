@@ -12,6 +12,7 @@ import {
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import { selectParts } from '../parts.ts';
 import {
   missingValues,
   placeholderNames,
@@ -183,7 +184,10 @@ function planOf(options: InitOptions, context: Context): Plan {
   const manifest = read.kind === 'read' ? read.manifest : emptyManifest;
   const templates = templatePaths
     .filter((file) => manifest.files[file] === undefined)
-    .map((file) => ({ file, template: readTemplate(file) }));
+    .map((file) => ({
+      file,
+      template: selectParts(readTemplate(file), manifest.stacks),
+    }));
   if (templates.length === 0) {
     return {
       kind: 'done',
