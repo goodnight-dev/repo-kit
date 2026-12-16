@@ -17,7 +17,8 @@ import {
   resolveValues,
   type Values,
 } from '../placeholders.ts';
-import { readTemplate } from '../templates.ts';
+import { foundAtRoot, type Stack } from '../stacks.ts';
+import { templatesFor } from '../templates.ts';
 
 /**
 What `add` is asked to do.
@@ -31,6 +32,10 @@ export interface AddOptions {
   The templates to write, each by the path of its copy.
   */
   readonly paths: readonly string[];
+  /**
+  The stacks given as a flag, which take the place of the recorded ones.
+  */
+  readonly stacks: readonly Stack[] | undefined;
   /**
   Values given as flags, which take the place of the recorded ones.
   */
@@ -47,8 +52,9 @@ interface Step {
 }
 
 /**
-Writes each template named, and records it in the manifest. Nothing is written
-when a file would be refused or a value is missing.
+Writes each template named, with the parts for the repository's stacks, and
+records it and the stacks in the manifest. Nothing is written when a file
+would be refused or a value is missing.
 */
 export function add(options: AddOptions, context: Context): number {
   const read = readManifest(context.root);
@@ -57,10 +63,11 @@ export function add(options: AddOptions, context: Context): number {
     return exitCode.failure;
   }
   const manifest = read.kind === 'read' ? read.manifest : emptyManifest;
-  const templates = options.paths.map((file) => ({
-    file,
-    template: readTemplate(file),
-  }));
+  const { stacks, templates } = templatesFor(
+    options.paths,
+    { given: options.stacks, recorded: manifest.stacks },
+    context.root,
+  );
   const resolved = resolveValues(
     templates.flatMap(({ template }) => placeholderNames(template)),
     { ...manifest.values, ...options.values },
@@ -87,6 +94,9 @@ export function add(options: AddOptions, context: Context): number {
     }
     return exitCode.failure;
   }
+  if (stacks.isFound) {
+    context.output.stdout(`Found ${foundAtRoot(stacks.stacks)}.\n`);
+  }
   for (const plan of plans) {
     if (plan.step.kind === 'write') {
       const target = path.join(context.root, plan.file);
@@ -100,7 +110,7 @@ export function add(options: AddOptions, context: Context): number {
   );
   writeManifest(context.root, {
     files: { ...manifest.files, ...Object.fromEntries(copies) },
-    stacks: manifest.stacks,
+    stacks: stacks.stacks,
     values: resolved.values,
   });
   return exitCode.success;

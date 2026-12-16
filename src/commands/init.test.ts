@@ -10,6 +10,7 @@ import {
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import { selectParts } from '../parts.ts';
 import { render, type Values } from '../placeholders.ts';
 import { readTemplate, templatePaths } from '../templates.ts';
 import {
@@ -39,7 +40,22 @@ const ownPullRequestTemplate = 'A template of the repository’s own.\n';
 
 const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
 
+const dependabotFile = '.github/dependabot.yml';
+
 const question = 'Go ahead? [y/N] ';
+
+/**
+What init says before it asks about the stacks it found, in the tests'
+repositories, which have no file at their root that shows a stack.
+*/
+const noStacksListed =
+  "init found no stacks at the repository's root. Pass --stacks to name them instead.\n";
+
+/**
+What init says as it goes about the stacks it found, in the same
+repositories.
+*/
+const noStacksFound = "Found no stacks at the repository's root.\n";
 
 /**
 init's command line with the code owners and the address for conduct reports,
@@ -71,33 +87,38 @@ const testValues: Values = {
 };
 
 /**
-What init prints before it asks, in a repository where every file is missing
-but the ones named, which it says what it does with.
+What init prints before it asks, in a repository without stacks where every
+file is missing but the ones named, which it says what it does with.
 */
 function listing(intents: Readonly<Record<string, string>> = {}): string {
   const lines = templatePaths.map(
     (file) =>
       `  ${file}: ${intents[file] ?? 'missing, so init writes it from its template'}\n`,
   );
-  return `init will record these files in ${manifestPath}:\n${lines.join('')}`;
+  return `${noStacksListed}init will record these files in ${manifestPath}:\n${lines.join('')}`;
 }
 
 /**
-What init prints as it goes, in a repository where every file is missing but
-the ones named, which it says what it did with.
+What init prints as it goes, in a repository without stacks where every file
+is missing but the ones named, which it says what it did with.
 */
 function outcomes(lines: Readonly<Record<string, string>> = {}): string {
-  return templatePaths
-    .map((file) => `${lines[file] ?? `Wrote ${file}.`}\n`)
-    .join('');
+  const files = templatePaths.map(
+    (file) => `${lines[file] ?? `Wrote ${file}.`}\n`,
+  );
+  return `${noStacksFound}${files.join('')}`;
 }
 
 /**
-Each template, as it renders with the values given.
+Each template, as it renders with the values given, for a repository that
+records no stacks, as the tests' repositories record none.
 */
 function rendered(values: Values = testValues): Record<string, string> {
   return Object.fromEntries(
-    templatePaths.map((file) => [file, render(readTemplate(file), values)]),
+    templatePaths.map((file) => [
+      file,
+      render(selectParts(readTemplate(file), []), values),
+    ]),
   );
 }
 
@@ -307,10 +328,10 @@ describe('repo-kit init', () => {
 
     expect(await capture(['init', '--yes'], root)).toHaveProperty(
       'stdout',
-      templatePaths
+      `${noStacksFound}${templatePaths
         .filter((file) => file !== 'LICENSE')
         .map((file) => `Wrote ${file}.\n`)
-        .join(''),
+        .join('')}`,
     );
     expect(readText(root, 'LICENSE')).toBe(ownLicense);
     expect(readManifest(root)).toHaveProperty(
@@ -320,6 +341,86 @@ describe('repo-kit init', () => {
     expect(readManifest(root)).toHaveProperty(
       ['manifest', 'values'],
       recorded.kind === 'read' ? recorded.manifest.values : undefined,
+    );
+  });
+
+  it('finds the stacks at the root, records them, and writes their parts', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+    writeText(root, 'go.mod', 'module example.com/engine\n');
+
+    expect(await capture([...initArguments, '--yes'], root)).toHaveProperty(
+      'stdout',
+      outcomes().replace(
+        noStacksFound,
+        "Found the stacks go and node at the repository's root.\n",
+      ),
+    );
+    expect(readText(root, dependabotFile)).toBe(
+      selectParts(readTemplate(dependabotFile), ['go', 'node']),
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'stacks'],
+      ['go', 'node'],
+    );
+    expect(await capture(['check'], root)).toHaveProperty(
+      'code',
+      exitCode.success,
+    );
+  });
+
+  it('names the stacks it found before it asks', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+    writeText(root, 'tsconfig.json', '{}\n');
+
+    expect(await capture(initArguments, root, 'n')).toHaveProperty(
+      'stdout',
+      `${listing().replace(
+        noStacksListed,
+        "init found the stacks node and typescript at the repository's root. Pass --stacks to name them instead.\n",
+      )}${question}Wrote nothing.\n`,
+    );
+  });
+
+  it('takes --stacks over what it finds, and records them', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+
+    expect(
+      await capture([...initArguments, '--stacks', 'python,go', '--yes'], root),
+    ).toHaveProperty('stdout', outcomes().replace(noStacksFound, ''));
+    expect(readText(root, dependabotFile)).toBe(
+      selectParts(readTemplate(dependabotFile), ['go', 'python']),
+    );
+    expect(readManifest(root)).toHaveProperty(
+      ['manifest', 'stacks'],
+      ['go', 'python'],
+    );
+  });
+
+  it('lists no stacks before it asks when --stacks names them', async () => {
+    const root = repository();
+
+    expect(
+      await capture([...initArguments, '--stacks', 'node'], root, 'n'),
+    ).toHaveProperty(
+      'stdout',
+      `${listing().replace(noStacksListed, '')}${question}Wrote nothing.\n`,
+    );
+  });
+
+  it('takes the recorded stacks over what it finds', async () => {
+    const root = repository();
+    writeText(root, 'package.json', '{}\n');
+    writeManifest(root, { ...emptyManifest, stacks: ['python'] });
+
+    expect(await capture([...initArguments, '--yes'], root)).toHaveProperty(
+      'stdout',
+      outcomes().replace(noStacksFound, ''),
+    );
+    expect(readText(root, dependabotFile)).toBe(
+      selectParts(readTemplate(dependabotFile), ['python']),
     );
   });
 
@@ -467,6 +568,11 @@ describe('repo-kit init', () => {
     [
       ['--repository', 'engine'],
       '--repository needs the repository as owner/name, not "engine"',
+    ],
+    [['--stacks', ' '], '--stacks needs a stack'],
+    [
+      ['--stacks', 'Node'],
+      '--stacks needs each stack as docker, go, node, perl, python, react, or typescript, not "Node"',
     ],
   ])('rejects init %j as a usage error', async (argv, message) => {
     const { code, stderr } = await capture(['init', ...argv], repository());

@@ -1,0 +1,89 @@
+# Dependabot version updates: weekly pull requests that move dependencies to
+# newer releases. Security updates, which follow advisories, are turned on in
+# the repository's settings.
+# https://docs.github.com/code-security/concepts/supply-chain-security/dependabot-version-updates
+#
+# Every entry runs on Monday and holds a new release for three days before it
+# proposes it; security updates skip the wait. Minor and patch updates share
+# one pull request, and each major update gets its own, so every breaking
+# change is reviewed alone. `prefix: chore` with `include: scope` gives titles
+# such as `chore(deps): bump ...`, in the form of Conventional Commits.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      github-actions-minor-patch:
+        update-types: [minor, patch]
+
+  # repo-kit stacks: node, typescript, react
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+  # repo-kit end
+
+  # repo-kit stacks: python
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      uv-minor-patch:
+        update-types: [minor, patch]
+  # repo-kit end
+
+  # repo-kit stacks: go
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      gomod-minor-patch:
+        update-types: [minor, patch]
+  # repo-kit end
+
+  # repo-kit stacks: docker
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      docker-minor-patch:
+        update-types: [minor, patch]
+  # repo-kit end

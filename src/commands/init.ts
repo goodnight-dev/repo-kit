@@ -19,12 +19,17 @@ import {
   resolveValues,
   type Values,
 } from '../placeholders.ts';
-import { isSeeded, readTemplate, templatePaths } from '../templates.ts';
+import { foundAtRoot, type ResolvedStacks, type Stack } from '../stacks.ts';
+import { isSeeded, templatePaths, templatesFor } from '../templates.ts';
 
 /**
 What `init` is asked to do.
 */
 export interface InitOptions {
+  /**
+  The stacks given as a flag, which take the place of the recorded ones.
+  */
+  readonly stacks: readonly Stack[] | undefined;
   /**
   Values given as flags, which take the place of the recorded ones.
   */
@@ -44,6 +49,7 @@ type Plan =
   | {
       readonly kind: 'planned';
       readonly manifest: Manifest;
+      readonly stacks: ResolvedStacks;
       readonly steps: readonly Step[];
       readonly values: Values;
     };
@@ -90,10 +96,11 @@ const intents: Readonly<Record<Step['kind'], string>> = {
 };
 
 /**
-Writes each template whose file is missing, keeps each file the repository
-already has, and records them all in the manifest. A copy the manifest already
-records stays as it is. Unless `--yes` says to go ahead, it lists what it will
-do and asks first, and without a terminal to ask at, it writes nothing.
+Writes each template whose file is missing, with the parts for the
+repository's stacks, keeps each file the repository already has, and records
+them all and the stacks in the manifest. A copy the manifest already records
+stays as it is. Unless `--yes` says to go ahead, it lists what it will do and
+asks first, and without a terminal to ask at, it writes nothing.
 */
 export async function init(
   options: InitOptions,
@@ -116,7 +123,7 @@ export async function init(
       );
       return exitCode.usage;
     }
-    context.output.stdout(listing(plan.steps));
+    context.output.stdout(listing(plan));
     if (!isYes(await terminal.ask(question))) {
       context.output.stdout('Wrote nothing.\n');
       return exitCode.success;
@@ -127,12 +134,16 @@ export async function init(
 }
 
 /**
-Writes the missing files, records every file, and says what happened to each.
+Writes the missing files, records every file and the stacks, and says what
+happened to each file, and what stacks it found.
 */
 function carryOut(
   plan: Extract<Plan, { readonly kind: 'planned' }>,
   context: Context,
 ): void {
+  if (plan.stacks.isFound) {
+    context.output.stdout(`Found ${foundAtRoot(plan.stacks.stacks)}.\n`);
+  }
   for (const { file, kind, text } of plan.steps) {
     if (kind === 'write') {
       const target = path.join(context.root, file);
@@ -146,7 +157,7 @@ function carryOut(
   );
   writeManifest(context.root, {
     files: { ...plan.manifest.files, ...Object.fromEntries(copies) },
-    stacks: plan.manifest.stacks,
+    stacks: plan.stacks.stacks,
     values: plan.values,
   });
   if (plan.steps.some(({ kind }) => kind === 'keep')) {
@@ -164,11 +175,18 @@ function isYes(answer: string): boolean {
 }
 
 /**
-What `init` will do with each file, which it lists before it asks.
+What `init` will do with each file, which it lists before it asks, after the
+stacks it found, if it looked for them.
 */
-function listing(steps: readonly Step[]): string {
+function listing({
+  stacks,
+  steps,
+}: Extract<Plan, { readonly kind: 'planned' }>): string {
+  const found = stacks.isFound
+    ? `init found ${foundAtRoot(stacks.stacks)}. Pass --stacks to name them instead.\n`
+    : '';
   const lines = steps.map(({ file, kind }) => `  ${file}: ${intents[kind]}\n`);
-  return `init will record these files in ${manifestPath}:\n${lines.join('')}`;
+  return `${found}init will record these files in ${manifestPath}:\n${lines.join('')}`;
 }
 
 /**
@@ -181,9 +199,11 @@ function planOf(options: InitOptions, context: Context): Plan {
     return { kind: 'failed', message: `${manifestPath} ${read.message}.` };
   }
   const manifest = read.kind === 'read' ? read.manifest : emptyManifest;
-  const templates = templatePaths
-    .filter((file) => manifest.files[file] === undefined)
-    .map((file) => ({ file, template: readTemplate(file) }));
+  const { stacks, templates } = templatesFor(
+    templatePaths.filter((file) => manifest.files[file] === undefined),
+    { given: options.stacks, recorded: manifest.stacks },
+    context.root,
+  );
   if (templates.length === 0) {
     return {
       kind: 'done',
@@ -201,7 +221,7 @@ function planOf(options: InitOptions, context: Context): Plan {
   const steps = templates.map(({ file, template }) =>
     stepFor(file, render(template, resolved.values), context.root),
   );
-  return { kind: 'planned', manifest, steps, values: resolved.values };
+  return { kind: 'planned', manifest, stacks, steps, values: resolved.values };
 }
 
 /**

@@ -208,8 +208,21 @@ differs between repositories is a placeholder, its name between
 braces, such as `{holder}` in the license, as
 [ADR 0009](docs/decisions/0009-placeholder-spelling.md) records. A
 value never sits in text that a formatter rewraps, and a test renders
-each template with the shortest and the longest values and runs
-Prettier on the result.
+each template with the shortest and the longest values, for every set
+of stacks, and runs Prettier on the result.
+
+Lines that only some repositories need, such as Dependabot's entry for
+npm, are a part for the stacks that need them, as
+[ADR 0011](docs/decisions/0011-stack-parts-between-markers.md)
+records. The part sits between a line that names its stacks, such as
+`# repo-kit stacks: node, typescript, react`, and a `# repo-kit end`
+line. A copy keeps the part when the repository has any of those
+stacks, and never keeps the marker lines. Put a blank line before each
+part's opening marker: a copy that leaves the part out drops that
+blank line too, so the text around the part keeps its spacing. The
+tests check that each part is closed, holds no other part, and names
+only stacks that repo-kit knows. The markers are `#` comments, the
+only kind repo-kit reads so far.
 
 This repository applies the templates to itself. After a change to a
 synced template, `node src/cli.ts add <file>` brings this repository's

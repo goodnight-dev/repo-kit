@@ -18,6 +18,7 @@ const publishedFiles = [
   'templates/.github/ISSUE_TEMPLATE/feature_request.yml',
   'templates/.github/ISSUE_TEMPLATE/task.yml',
   'templates/.github/PULL_REQUEST_TEMPLATE.md',
+  'templates/.github/dependabot.yml',
   'templates/CODE_OF_CONDUCT.md',
   'templates/CONTRIBUTING.md',
   'templates/LICENSE',

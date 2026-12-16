@@ -58,3 +58,4 @@ fine.
 | [0008](0008-manifest-format.md)              | Record each copy in `.repo-kit/manifest.json`, by git blob id            | accepted |
 | [0009](0009-placeholder-spelling.md)         | Spell a placeholder as `{name}`, outside rewrapped text                  | accepted |
 | [0010](0010-keep-a-repositorys-own-files.md) | Keep a repository's own files, recorded by the text repo-kit would write | accepted |
+| [0011](0011-stack-parts-between-markers.md)  | Keep each stack part inside its template, between markers                | accepted |

@@ -20,6 +20,8 @@ import {
   writeText,
 } from '../testing.ts';
 
+const dependabotFile = '.github/dependabot.yml';
+
 const ownLicense = 'A license of the repository’s own.\n';
 
 const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
@@ -170,6 +172,31 @@ describe('repo-kit check', () => {
     });
   });
 
+  it('compares a copy with its template for the recorded stacks', async () => {
+    const root = temporaryRepository();
+    writeManifest(root, { ...emptyManifest, stacks: ['node'] });
+    await capture(['add', dependabotFile], root);
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${dependabotFile}: current\n`,
+    });
+  });
+
+  it('fails on an unedited copy once the recorded stacks change', async () => {
+    const root = temporaryRepository();
+    writeManifest(root, { ...emptyManifest, stacks: ['node'] });
+    await capture(['add', dependabotFile], root);
+    writeManifest(root, { ...manifestOf(root), stacks: ['go', 'node'] });
+
+    expect(await capture(['check'], root)).toStrictEqual({
+      code: exitCode.failure,
+      stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
+      stdout: `${dependabotFile}: behind its template, and unedited: repo-kit add ${dependabotFile} updates it\n`,
+    });
+  });
+
   it('fails on a copy of a template this release does not have', async () => {
     const root = await repository();
     writeText(root, 'NOTICE', 'A notice.\n');
@@ -240,6 +267,7 @@ describe('repo-kit check', () => {
       ['--repository', 'ada/engine'],
       '--repository applies only to add and init',
     ],
+    [['--stacks', 'node'], '--stacks applies only to add and init'],
     [['--yes'], '--yes applies only to init'],
   ])('rejects check %j as a usage error', async (argv, message) => {
     const result = await capture(['check', ...argv], temporaryRepository());
