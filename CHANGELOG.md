@@ -1,5 +1,32 @@
 # @goodnight-dev/repo-kit
 
+## 0.7.0
+
+### Minor Changes
+
+- e26a452: `repo-kit init` and `repo-kit add` find the repository's
+  stacks when they write a template that has parts, such as the
+  Dependabot template, and the manifest records none. They look at the
+  repository's root: `docker` for a `Dockerfile`, `go` for a `go.mod`,
+  `node` for a `package.json`, `perl` for a `cpanfile`, `python` for a
+  `pyproject.toml`, `react` for a `package.json` that names React
+  among its dependencies, and `typescript` for a `tsconfig.json`. They
+  say what they found, `init` before it asks, and the manifest records
+  it. `--stacks` names the stacks instead, such as `--stacks node,go`;
+  a name that is none of the seven is a usage error that lists them.
+- 1dd12ab: Add the Dependabot template, a synced one:
+  `.github/dependabot.yml` has an entry for GitHub Actions in every
+  repository, and one for each ecosystem that the repository's stacks
+  need: npm for `node`, `typescript`, or `react`, uv for `python`, Go
+  modules for `go`, and Docker for `docker`. Each entry runs weekly on
+  Monday, holds a new release for three days before it proposes it,
+  groups minor and patch updates in one pull request and each major in
+  its own, and writes commit messages that start with `chore` and the
+  scope. The part for each stack sits between markers in the template,
+  and `repo-kit check` compares a copy with its template for the
+  stacks the manifest records. A manifest that lists a stack repo-kit
+  does not know is refused, as an unknown key is.
+
 ## 0.6.0
 
 ### Minor Changes
