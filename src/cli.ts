@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import type { Writable } from 'node:stream';
+
 import { createInterface } from 'node:readline/promises';
 
 import { run } from './run.ts';
@@ -7,16 +9,30 @@ import { terminalOf } from './terminal.ts';
 // The arguments start after the paths of Node and of this script.
 const firstArgument = 2;
 
+/**
+Writes to standard output or standard error. Node ignores SIGPIPE, so when the
+program reading the stream exits before it has read everything, as `true` does
+at once and `head` does once it has its lines, the next write fails with
+EPIPE. Nothing more is written to that stream, and the command goes on to exit
+with its own code. Any other write error still ends the process.
+*/
+function writerTo(name: 'stderr' | 'stdout'): (text: string) => void {
+  const stream: Writable = process[name];
+  stream.on('error', (error) => {
+    if (!('code' in error) || error.code !== 'EPIPE') {
+      throw error;
+    }
+  });
+  return (text) => {
+    if (stream.writable) {
+      stream.write(text);
+    }
+  };
+}
+
 process.exitCode = await run(
   process.argv.slice(firstArgument),
-  {
-    stderr: (text) => {
-      process.stderr.write(text);
-    },
-    stdout: (text) => {
-      process.stdout.write(text);
-    },
-  },
+  { stderr: writerTo('stderr'), stdout: writerTo('stdout') },
   {
     directory: process.cwd(),
     // Only someone at a terminal can answer a question. Anywhere else, such

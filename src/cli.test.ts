@@ -1,10 +1,21 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import packageJson from '../package.json' with { type: 'json' };
 import { exitCode } from './context.ts';
-import { readText, temporaryRepository } from './testing.ts';
+import { readText, temporaryRepository, writeText } from './testing.ts';
+
+/**
+The exit code of a run that had one of its output streams closed, null when a
+signal ended it, and what it wrote to the other stream.
+*/
+interface ClosedRun {
+  readonly code: null | number;
+  readonly written: string;
+}
 
 // Node runs the TypeScript source directly, the way npm runs the built bin.
 const cli = fileURLToPath(new URL('cli.ts', import.meta.url));
@@ -14,6 +25,27 @@ function repositoryKit(directory: string, ...argv: readonly string[]) {
     cwd: directory,
     encoding: 'utf8',
   });
+}
+
+/**
+Runs the command with one of its output streams closed before it can write,
+as when the program reading that stream has already exited.
+*/
+async function withClosed(
+  closed: 'stderr' | 'stdout',
+  directory: string,
+  ...argv: readonly string[]
+): Promise<ClosedRun> {
+  const child = spawn(process.execPath, [cli, ...argv], {
+    cwd: directory,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  child[closed].destroy();
+  const [written] = await Promise.all([
+    text(closed === 'stdout' ? child.stderr : child.stdout),
+    once(child, 'close'),
+  ]);
+  return { code: child.exitCode, written };
 }
 
 describe('repo-kit', () => {
@@ -57,5 +89,29 @@ describe('repo-kit', () => {
     expect(repositoryKit(root, 'init', ...values, '--yes').status).toBe(
       exitCode.success,
     );
+  });
+
+  it('exits with success when the reader of standard output has exited', async () => {
+    const result = await withClosed('stdout', process.cwd(), '--version');
+
+    expect(result).toStrictEqual({ code: exitCode.success, written: '' });
+  });
+
+  it('still reports drift when the reader of standard output has exited', async () => {
+    const root = temporaryRepository();
+    repositoryKit(root, 'add', '--holder', 'Ada', 'LICENSE');
+    writeText(root, 'LICENSE', 'Edited.\n');
+    const result = await withClosed('stdout', root, 'check');
+
+    expect(result).toStrictEqual({
+      code: exitCode.failure,
+      written: 'repo-kit: 1 copy is out of step with the templates.\n',
+    });
+  });
+
+  it('exits with the usage code when the reader of standard error has exited', async () => {
+    const result = await withClosed('stderr', process.cwd());
+
+    expect(result).toStrictEqual({ code: exitCode.usage, written: '' });
   });
 });
