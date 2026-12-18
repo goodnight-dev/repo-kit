@@ -13,8 +13,11 @@ const firstArgument = 2;
 Writes to standard output or standard error. Node ignores SIGPIPE, so when the
 program reading the stream exits before it has read everything, as `true` does
 at once and `head` does once it has its lines, the next write fails with
-EPIPE. Nothing more is written to that stream, and the command goes on to exit
-with its own code. Any other write error still ends the process.
+EPIPE. The listener ignores that failure and any later one, so the command
+goes on to exit with its own code; any other write error still ends the
+process. Node marks the stream unwritable only until the synchronous code that
+made the failed write has finished, so the rest of that run of writes is
+skipped, but a write after an `await` is tried again and fails the same way.
 */
 function writerTo(name: 'stderr' | 'stdout'): (text: string) => void {
   const stream: Writable = process[name];
