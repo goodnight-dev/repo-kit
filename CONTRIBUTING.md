@@ -47,7 +47,10 @@ Every dependency version lives in the catalog in
 except for packages in the `@goodnight-dev` scope, and refuses a
 release whose trust level is lower than the package's earlier
 releases. The published package has no runtime dependencies, and the
-lint fails if `package.json` declares one.
+lint fails if `package.json` declares one. The build bundles nothing
+from npm but the packages that `tsdown.config.ts` names: packages of
+the `@goodnight-dev` scope that declare no dependencies of their own,
+each a devDependency at an exact version (ADR 0012).
 
 ## Workflow
 

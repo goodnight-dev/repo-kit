@@ -1,9 +1,11 @@
 import type { UserConfig } from 'tsdown';
 
 const config: UserConfig = {
-  // The package has no runtime dependencies, so nothing from node_modules may
-  // end up in the bundle either.
-  deps: { onlyBundle: [] },
+  // The package has no runtime dependencies, and from node_modules the bundle
+  // may hold only the packages named here: packages of the package's own npm
+  // scope that declare no dependencies (ADR 0012). The build fails if anything
+  // else would be bundled, including a named package's own dependencies.
+  deps: { onlyBundle: ['@goodnight-dev/predicate'] },
   // The bin is a single file, dist/cli.mjs, with no declaration file: the
   // package exports no modules.
   dts: false,

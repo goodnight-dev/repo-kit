@@ -1,9 +1,10 @@
+import { isRecord } from '@goodnight-dev/predicate';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import type { JsonObject } from './json.ts';
 import type { Values } from './placeholders.ts';
 
-import { isObject, type JsonObject } from './json.ts';
 import { isStack, sortedStacks, type Stack } from './stacks.ts';
 
 /**
@@ -124,7 +125,7 @@ export function parseManifest(text: string): Parsed {
     const reason = error instanceof SyntaxError ? `: ${error.message}` : '';
     return { kind: 'invalid', message: `is not valid JSON${reason}` };
   }
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     return { kind: 'invalid', message: 'is not a JSON object' };
   }
   const key = unknownKey(value, ['files', 'stacks', 'values', 'version']);
@@ -183,7 +184,7 @@ function isStringArray(value: unknown): value is readonly string[] {
 
 function isStringRecord(value: unknown): value is Values {
   return (
-    isObject(value) &&
+    isRecord(value) &&
     Object.values(value).every((item) => typeof item === 'string')
   );
 }
@@ -192,7 +193,7 @@ function isStringRecord(value: unknown): value is Values {
 One copy's entry, or what is wrong with it.
 */
 function parseCopy(file: string, value: unknown): Copy | string {
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     return `records "${file}" as something other than an object`;
   }
   const key = unknownKey(value, ['blob', 'reason', 'template']);
@@ -219,7 +220,7 @@ function parseCopy(file: string, value: unknown): Copy | string {
 The copies, by path, or what is wrong with them.
 */
 function parseFiles(value: unknown): Readonly<Record<string, Copy>> | string {
-  if (!isObject(value)) {
+  if (!isRecord(value)) {
     return 'needs "files", an object';
   }
   const files: Record<string, Copy> = {};
