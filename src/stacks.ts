@@ -1,7 +1,8 @@
+import { isRecord } from '@goodnight-dev/predicate';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-import { isObject, readJson } from './json.ts';
+import { readJson } from './json.ts';
 
 /**
 The stacks a repository can record, sorted by name. A template's parts each
@@ -131,7 +132,7 @@ dependencies. One that is missing, or is not valid JSON, names nothing.
 function hasReactDependency(root: string): boolean {
   const packageJson = readJson(path.join(root, 'package.json'));
   return dependencyFields.some((field) => {
-    const dependencies = isObject(packageJson) ? packageJson[field] : undefined;
-    return isObject(dependencies) && Object.hasOwn(dependencies, 'react');
+    const dependencies = isRecord(packageJson) ? packageJson[field] : undefined;
+    return isRecord(dependencies) && Object.hasOwn(dependencies, 'react');
   });
 }

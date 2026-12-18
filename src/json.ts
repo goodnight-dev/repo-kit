@@ -1,16 +1,10 @@
 import { readFileSync } from 'node:fs';
 
 /**
-An object read from JSON, by its keys.
+An object read from JSON, by its keys. `JSON.parse` makes only plain objects, so
+`isRecord` from `@goodnight-dev/predicate` tells one from an array or `null`.
 */
 export type JsonObject = Readonly<Record<string, unknown>>;
-
-/**
-Whether a value read from JSON is an object: neither an array nor null.
-*/
-export function isObject(value: unknown): value is JsonObject {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /**
 The value a JSON file holds, or nothing when the file is missing or is not

@@ -1,6 +1,6 @@
 # 0004. No runtime dependencies: only Node's built-ins
 
-- Status: accepted
+- Status: superseded by [0012](0012-own-zero-dependency-packages.md)
 - Date: 2026-12-07
 
 ## Context

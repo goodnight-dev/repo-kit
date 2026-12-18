@@ -12,6 +12,10 @@ catalog:
   '@eslint/js': 10.0.1
   '@eslint/json': 2.1.2
   '@eslint/markdown': 9.0.0
+  # Bundled into dist/cli.mjs, so it must declare no dependencies of its own
+  # (ADR 0012). tsdown.config.ts names it among the packages the build may
+  # bundle.
+  '@goodnight-dev/predicate': 0.8.0
   # The types of the oldest Node.js release the package supports, so code that
   # needs a newer release fails the type check.
   '@types/node': 24.19.5
