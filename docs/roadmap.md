@@ -39,7 +39,7 @@ feature code:
 - a decision record that lets the build bundle zero-dependency
   packages from repo-kit's own organization, as an exception to ADR
   0004, and the first such package, used where the manifest is parsed.
-  The published package still declares no dependencies.
+  The published package still declares no dependencies (#53).
 
 M1 is done when `init` writes the whole set of community files into an
 empty repository, `check` passes there, and the release that carries
