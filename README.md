@@ -1,5 +1,6 @@
 # repo-kit
 
+[![npm](https://img.shields.io/npm/v/@goodnight-dev/repo-kit)](https://www.npmjs.com/package/@goodnight-dev/repo-kit)
 [![CI](https://github.com/goodnight-dev/repo-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/goodnight-dev/repo-kit/actions/workflows/ci.yml)
 
 A command-line tool that copies a standard set of config and community
