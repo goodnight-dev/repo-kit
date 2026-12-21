@@ -1,17 +1,21 @@
 import { parseArgs } from 'node:util';
 
-import type { Values } from './placeholders.ts';
-import type { Terminal } from './terminal.ts';
-
 import packageJson from '../package.json' with { type: 'json' };
-import { add, type AddOptions } from './commands/add.ts';
+
+import type { AddOptions } from './commands/add.ts';
+import { add } from './commands/add.ts';
 import { check } from './commands/check.ts';
-import { init, type InitOptions } from './commands/init.ts';
-import { type Context, exitCode, type Output } from './context.ts';
+import type { InitOptions } from './commands/init.ts';
+import { init } from './commands/init.ts';
+import type { Context, Output } from './context.ts';
+import { exitCode } from './context.ts';
 import { topLevel } from './git.ts';
 import { isRepository } from './github.ts';
-import { isStack, sortedStacks, type Stack, stackNames } from './stacks.ts';
+import type { Values } from './placeholders.ts';
+import type { Stack } from './stacks.ts';
+import { isStack, sortedStacks, stackNames } from './stacks.ts';
 import { isTemplatePath } from './templates.ts';
+import type { Terminal } from './terminal.ts';
 
 /**
 The help text.

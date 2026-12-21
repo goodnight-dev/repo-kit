@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import packageJson from '../package.json' with { type: 'json' };
+
 import { exitCode } from './context.ts';
 import { usage } from './run.ts';
 import { templatePaths, templates } from './templates.ts';

@@ -3,10 +3,10 @@ import path from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
+import type { Manifest } from './manifest.ts';
 import {
   emptyManifest,
   formatManifest,
-  type Manifest,
   manifestPath,
   parseManifest,
   readManifest,

@@ -11,7 +11,8 @@ import {
   writeManifest,
 } from '../manifest.ts';
 import { selectParts } from '../parts.ts';
-import { render, type Values } from '../placeholders.ts';
+import type { Values } from '../placeholders.ts';
+import { render } from '../placeholders.ts';
 import { readTemplate, templatePaths } from '../templates.ts';
 import {
   capture,

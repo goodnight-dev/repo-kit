@@ -1,26 +1,27 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { Terminal } from '../terminal.ts';
-
 import { blobId } from '../blob.ts';
-import { type Context, exitCode } from '../context.ts';
+import type { Context } from '../context.ts';
+import { exitCode } from '../context.ts';
+import type { Manifest } from '../manifest.ts';
 import {
   emptyManifest,
-  type Manifest,
   manifestPath,
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import type { Values } from '../placeholders.ts';
 import {
   missingValues,
   placeholderNames,
   render,
   resolveValues,
-  type Values,
 } from '../placeholders.ts';
-import { foundAtRoot, type ResolvedStacks, type Stack } from '../stacks.ts';
+import type { ResolvedStacks, Stack } from '../stacks.ts';
+import { foundAtRoot } from '../stacks.ts';
 import { isSeeded, templatePaths, templatesFor } from '../templates.ts';
+import type { Terminal } from '../terminal.ts';
 
 /**
 What `init` is asked to do.

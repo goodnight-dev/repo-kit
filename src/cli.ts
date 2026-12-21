@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-import type { Writable } from 'node:stream';
-
 import { createInterface } from 'node:readline/promises';
+import type { Writable } from 'node:stream';
 
 import { run } from './run.ts';
 import { terminalOf } from './terminal.ts';

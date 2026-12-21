@@ -4,8 +4,8 @@ import path from 'node:path';
 
 import type { JsonObject } from './json.ts';
 import type { Values } from './placeholders.ts';
-
-import { isStack, sortedStacks, type Stack } from './stacks.ts';
+import type { Stack } from './stacks.ts';
+import { isStack, sortedStacks } from './stacks.ts';
 
 /**
 Where the manifest lives, from the repository's root.

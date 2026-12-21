@@ -141,7 +141,10 @@ linters point them out:
 - **Complexity:** a function's cyclomatic complexity stays at 10 or
   below, its blocks nest at most 3 deep, and its callbacks at most 4.
 - **Order:** imports, object keys, and other lists are sorted in
-  natural order; `pnpm lint:fix` sorts them.
+  natural order; `pnpm lint:fix` sorts them. Imports come in groups:
+  packages and Node's built-ins, then parent folders, then the same
+  folder. A type import is a statement of its own, right before the
+  value import of the same module.
 - **Types:** TypeScript runs with every strictness flag it offers, and
   an export carries its type, so a declaration file could be written
   from each file on its own.

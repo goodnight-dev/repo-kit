@@ -1,5 +1,4 @@
 import type { Context } from './context.ts';
-
 import { username } from './git.ts';
 import { gitHubRepository, nameOf } from './github.ts';
 

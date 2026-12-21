@@ -2,22 +2,24 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { blobId } from '../blob.ts';
-import { type Context, exitCode } from '../context.ts';
+import type { Context } from '../context.ts';
+import { exitCode } from '../context.ts';
+import type { Copy } from '../manifest.ts';
 import {
-  type Copy,
   emptyManifest,
   manifestPath,
   readManifest,
   writeManifest,
 } from '../manifest.ts';
+import type { Values } from '../placeholders.ts';
 import {
   missingValues,
   placeholderNames,
   render,
   resolveValues,
-  type Values,
 } from '../placeholders.ts';
-import { foundAtRoot, type Stack } from '../stacks.ts';
+import type { Stack } from '../stacks.ts';
+import { foundAtRoot } from '../stacks.ts';
 import { templatesFor } from '../templates.ts';
 
 /**
