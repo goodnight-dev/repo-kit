@@ -52,7 +52,7 @@ const config: Config[] = defineConfig(
       tseslint.configs.stylisticTypeChecked,
       unicorn.configs.all,
       perfectionist.configs['recommended-natural'],
-      regexp.configs.recommended,
+      regexp.configs.all,
       eslintComments.recommended,
     ],
     files: ['**/*.ts'],
@@ -293,9 +293,16 @@ const config: Config[] = defineConfig(
   {
     files: ['**/*.ts'],
     rules: {
-      // eslint-plugin-regexp's recommended preset ships these as warnings.
+      // regexp's `all` config ships these as warnings, all but letter-case.
       // Here they are errors, like every other rule.
       'regexp/confusing-quantifier': 'error',
+      // Letters are in lowercase where the `i` flag ignores their case. The
+      // case of an escape is left to unicorn/escape-case, which asks for
+      // uppercase.
+      'regexp/letter-case': [
+        'error',
+        { hexadecimalEscape: 'ignore', unicodeEscape: 'ignore' },
+      ],
       'regexp/no-empty-alternative': 'error',
       'regexp/no-lazy-ends': 'error',
       'regexp/no-potentially-useless-backreference': 'error',
@@ -343,11 +350,16 @@ const config: Config[] = defineConfig(
     },
   },
   {
-    // unicorn's `all` config turns on each of the plugin's rules for
+    // The `all` configs of regexp and unicorn turn on each of their rules for
     // JavaScript, so a rule that an update adds comes on with it. These stay
     // off.
     files: ['**/*.ts'],
     rules: {
+      // The core rule above asks for the `v` flag wherever these ask for a
+      // flag, so they would report each violation again.
+      'regexp/require-unicode-regexp': 'off',
+      'regexp/require-unicode-sets-regexp': 'off',
+
       // It asks for a `return` once an expression takes more than one line.
       // Prettier decides that, so a longer name could switch a function from
       // one form to the other.
@@ -372,26 +384,6 @@ const config: Config[] = defineConfig(
       'unicorn/prefer-temporal': 'off',
       'unicorn/prefer-uint8array-base64': 'off',
       'unicorn/prefer-uint8array-hex': 'off',
-    },
-  },
-  {
-    // Rules of regexp's `all` config that its recommended preset leaves off.
-    files: ['**/*.ts'],
-    rules: {
-      'regexp/grapheme-string-literal': 'error',
-      'regexp/hexadecimal-escape': 'error',
-      'regexp/no-control-character': 'error',
-      'regexp/no-octal': 'error',
-      'regexp/no-standalone-backslash': 'error',
-      'regexp/prefer-escape-replacement-dollar-char': 'error',
-      'regexp/prefer-named-backreference': 'error',
-      'regexp/prefer-named-replacement': 'error',
-      'regexp/prefer-quantifier': 'error',
-      'regexp/prefer-regexp-exec': 'error',
-      'regexp/prefer-regexp-test': 'error',
-      'regexp/prefer-result-array-groups': 'error',
-      'regexp/unicode-escape': 'error',
-      'regexp/unicode-property': 'error',
     },
   },
   {
