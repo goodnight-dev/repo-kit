@@ -52,13 +52,19 @@ them is on npm.
 
 ## M2: existing repositories
 
-repo-kit is run on repositories that already hold their own versions
-of these files (#67): `init` adds the manifest and `check` reports
-each difference, so a repository can take the template, or keep its
-own file with a reason. Each repository pins its version of repo-kit
-and runs `check` in CI. What those runs turn up shapes the templates.
-M2 is done when `check` passes in CI on each repository's default
-branch.
+M2 starts with `audit` (#83), a command that compares a repository
+with every template and writes nothing, so it needs neither a manifest
+nor a clone to throw away. It reports each file as `check` would once
+`init` had recorded it: missing, current, different from its template,
+or, for a seeded file, the repository's own.
+
+repo-kit is then run on repositories that already hold their own
+versions of these files (#67): `audit` shows how each one differs,
+`init` adds the manifest, and `check` reports each difference, so a
+repository can take the template, or keep its own file with a reason.
+Each repository pins its version of repo-kit and runs `check` in CI.
+What those runs turn up shapes the templates. M2 is done when `check`
+passes in CI on each repository's default branch.
 
 ## M3: `update`
 
@@ -94,8 +100,8 @@ repository from M2 through `update`, with no edited copy overwritten.
 1.0.0 is planned for 2027 Q2. It freezes the contract repo-kit keeps
 with every repository it writes into:
 
-- the commands `init`, `add`, `check`, and `update`, with their flags
-  and exit codes;
+- the commands `init`, `add`, `audit`, `check`, and `update`, with
+  their flags and exit codes;
 - the manifest's format 1, which every 1.x release reads; and
 - the templates' paths, kinds, and placeholders, and the stack names
   that select their parts.
@@ -103,10 +109,13 @@ with every repository it writes into:
 Template text keeps improving in minor releases. When a template's
 text changes, `check` reports each copy of the old text as behind and
 fails, so each repository pins the exact version of repo-kit it runs,
-and takes the new text by moving the pin and running `update`. 1.x
-supports Node 24 and later, on macOS and Linux, and drops a Node line
-only in a major release, after that line's end of life. Security fixes
-go into the latest 1.x release.
+and takes the new text by moving the pin and running `update`. `audit`
+compares every template a release carries, so a template that a minor
+release adds changes what it reports. CI runs `check`, which compares
+only the copies a repository has recorded. 1.x supports Node 24 and
+later, on macOS and Linux, and drops a Node line only in a major
+release, after that line's end of life. Security fixes go into the
+latest 1.x release.
 
 Before 1.0.0, the release candidate is pinned in the repositories from
 M2 for 30 days, with `check` in their CI and at least one template
@@ -127,5 +136,11 @@ breaks the contract:
   of a `.gitignore` or pnpm's release-age settings, with a manifest
   format beside format 1 for the repositories that use them;
 - a three-way merge for edited copies, with the old template text as
-  the base; and
-- machine-readable output, such as `check --json`.
+  the base;
+- machine-readable output, such as `check --json`; and
+- an interactive mode at a terminal, in which `init` asks for each
+  value it cannot find, and what to do with each file that differs
+  from its template: take the template, or keep the file and record
+  why. It never asks where no one can answer: when standard input or
+  standard output is not a terminal, or `CI` is set, every command
+  works as it does without it.
