@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { hasParts, selectParts } from './parts.ts';
 
 /**
-A template with a base and two parts, laid out as Dependabot's settings are:
-a blank line before each entry but the first, and the npm entry for three
-stacks.
-*/
+ * A template with a base and two parts, laid out as Dependabot's settings are:
+ * a blank line before each entry but the first, and the npm entry for three
+ * stacks.
+ */
 const template = `updates:
   - package-ecosystem: github-actions
 

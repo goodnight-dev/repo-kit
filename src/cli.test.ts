@@ -11,9 +11,9 @@ import { exitCode } from './context.ts';
 import { readText, temporaryRepository, writeText } from './testing.ts';
 
 /**
-The exit code of a run that had one of its output streams closed, null when a
-signal ended it, and what it wrote to the other stream.
-*/
+ * The exit code of a run that had one of its output streams closed, null when a
+ * signal ended it, and what it wrote to the other stream.
+ */
 interface ClosedRun {
   readonly code: ChildProcess['exitCode'];
   readonly written: string;
@@ -30,9 +30,9 @@ function repositoryKit(directory: string, ...argv: readonly string[]) {
 }
 
 /**
-Runs the command with one of its output streams closed before it can write,
-as when the program reading that stream has already exited.
-*/
+ * Runs the command with one of its output streams closed before it can write,
+ * as when the program reading that stream has already exited.
+ */
 async function withClosed(
   closed: 'stderr' | 'stdout',
   directory: string,

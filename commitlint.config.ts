@@ -1,16 +1,14 @@
 import type { UserConfig } from '@commitlint/types';
 import { RuleConfigSeverity } from '@commitlint/types';
 
-/**
-The longest header, the length that git and GitHub show on one line.
-*/
+/** The longest header, the length that git and GitHub show on one line. */
 const headerMaxLength = 72;
 
 /**
-Dependabot writes its own commit messages: a header that can run past
-72 characters, release notes in the body, and no issue reference. Each one
-ends with Dependabot's sign-off.
-*/
+ * Dependabot writes its own commit messages: a header that can run past
+ * 72 characters, release notes in the body, and no issue reference. Each one
+ * ends with Dependabot's sign-off.
+ */
 const dependabotSignOff = 'Signed-off-by: dependabot[bot] <support@github.com>';
 
 function isDependabotCommit(message: string): boolean {
@@ -21,10 +19,10 @@ function isDependabotCommit(message: string): boolean {
 }
 
 /**
-The release workflow writes the commit of the version pull request, which
-releases the changes of several issues and so names none. Only this exact
-message is exempt: `commit-message` in .github/workflows/release.yml.
-*/
+ * The release workflow writes the commit of the version pull request, which
+ * releases the changes of several issues and so names none. Only this exact
+ * message is exempt: `commit-message` in .github/workflows/release.yml.
+ */
 const releaseCommitMessage = `chore(release): version the package
 
 Gathered by the release workflow from the pending changesets.`;

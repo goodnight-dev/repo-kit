@@ -25,9 +25,7 @@ const ownLicense = 'A license of the repository’s own.\n';
 
 const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
 
-/**
-The repository's manifest, which the test has written.
-*/
+/** The repository's manifest, which the test has written. */
 function manifestOf(root: string): Manifest {
   const read = readManifest(root);
   if (read.kind !== 'read') {
@@ -36,9 +34,7 @@ function manifestOf(root: string): Manifest {
   return read.manifest;
 }
 
-/**
-Records a copy in the repository's manifest, in place of what it recorded.
-*/
+/** Records a copy in the repository's manifest, replacing what it recorded. */
 function record(root: string, file: string, copy: Copy): void {
   const manifest = manifestOf(root);
   writeManifest(root, {
@@ -47,9 +43,7 @@ function record(root: string, file: string, copy: Copy): void {
   });
 }
 
-/**
-A repository with the three templates written and recorded.
-*/
+/** A repository with the three templates written and recorded. */
 async function repository(): Promise<string> {
   const root = temporaryRepository();
   git(root, 'config', 'user.name', 'Ada Lovelace');

@@ -22,42 +22,32 @@ import type { Stack } from '../stacks.ts';
 import { foundAtRoot } from '../stacks.ts';
 import { templatesFor } from '../templates.ts';
 
-/**
-What `add` is asked to do.
-*/
+/** What `add` is asked to do. */
 export interface AddOptions {
-  /**
-  Replace a file even when it differs from its template.
-  */
+  /** Replace a file even when it differs from its template. */
   readonly force: boolean;
-  /**
-  The templates to write, each by the path of its copy.
-  */
+  /** The templates to write, each by the path of its copy. */
   readonly paths: readonly string[];
-  /**
-  The stacks given as a flag, which take the place of the recorded ones.
-  */
+  /** The stacks given as a flag, which take the place of the recorded ones. */
   readonly stacks: readonly Stack[] | undefined;
-  /**
-  Values given as flags, which take the place of the recorded ones.
-  */
+  /** Values given as flags, which take the place of the recorded ones. */
   readonly values: Values;
 }
 
 /**
-What `add` does with one file, decided before anything is written: write the
-template, record a file that already matches it, or refuse.
-*/
+ * What `add` does with one file, decided before anything is written: write the
+ * template, record a file that already matches it, or refuse.
+ */
 interface Step {
   readonly kind: 'record' | 'refuse' | 'write';
   readonly message: string;
 }
 
 /**
-Writes each template named, with the parts for the repository's stacks, and
-records it and the stacks in the manifest. Nothing is written when a file
-would be refused or a value is missing.
-*/
+ * Writes each template named, with the parts for the repository's stacks, and
+ * records it and the stacks in the manifest. Nothing is written when a file
+ * would be refused or a value is missing.
+ */
 export function add(options: AddOptions, context: Context): number {
   const read = readManifest(context.root);
   if (read.kind === 'invalid') {
@@ -119,10 +109,10 @@ export function add(options: AddOptions, context: Context): number {
 }
 
 /**
-What to do with a file, given the text the template renders to. A file is
-replaced only when it is missing, or when it is an unedited copy of an earlier
-version of its template, unless `--force` says otherwise.
-*/
+ * What to do with a file, given the text the template renders to. A file is
+ * replaced only when it is missing, or when it is an unedited copy of an
+ * earlier version of its template, unless `--force` says otherwise.
+ */
 function decide(
   file: string,
   text: string,

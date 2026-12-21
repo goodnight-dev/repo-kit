@@ -327,15 +327,20 @@ const config: Config[] = defineConfig(
         },
       ],
 
-      // regexp's `all` config ships these as warnings, all but letter-case.
-      // Here they are errors, like every other rule.
+      // regexp's `all` config ships these as warnings, all but the two with
+      // options. Here they are errors, like every other rule.
       'regexp/confusing-quantifier': 'error',
-      // Letters are in lowercase where the `i` flag ignores their case. The
-      // case of an escape is left to unicorn/escape-case, which asks for
-      // uppercase.
+      // An escape names its code point, `\u{A9}`, the form that
+      // unicorn/prefer-unicode-code-point-escapes asks for. By default this
+      // rule asks for `\xA9`, so a fix by either rule would fail the other.
+      'regexp/hexadecimal-escape': ['error', 'never'],
+      // Letters are in lowercase where the `i` flag ignores their case, and
+      // an escape's in uppercase, as unicorn/escape-case asks. This rule also
+      // reads a pattern that `new RegExp` takes as a string, which unicorn
+      // reads as plain text.
       'regexp/letter-case': [
         'error',
-        { hexadecimalEscape: 'ignore', unicodeEscape: 'ignore' },
+        { hexadecimalEscape: 'uppercase', unicodeEscape: 'uppercase' },
       ],
       'regexp/no-empty-alternative': 'error',
       'regexp/no-lazy-ends': 'error',
@@ -373,11 +378,19 @@ const config: Config[] = defineConfig(
         'always',
         { enforceForIfStatements: true },
       ],
-      // Numbers of four digits or more are grouped by thousands: 1_000.
+      // Numbers of four digits or more are grouped by thousands: 1_000. The
+      // digits of a hexadecimal number go in fours, so a code point keeps the
+      // digits of its U+ form: 0xd800, 0x10_ffff.
       'unicorn/numeric-separators-style': [
         'error',
-        { number: { groupLength: 3, minimumDigits: 4 } },
+        {
+          hexadecimal: { groupLength: 4 },
+          number: { groupLength: 3, minimumDigits: 4 },
+        },
       ],
+      // A doc comment with one line of text takes one line, as TSDoc writes
+      // it: /** The help text. */
+      'unicorn/single-line-block-comment-style': ['error', 'single-line'],
       // A `try` block holds what can fail and little else: a complexity of 3
       // leaves room for two branches.
       'unicorn/try-complexity': ['error', { max: 3 }],
@@ -401,6 +414,9 @@ const config: Config[] = defineConfig(
       // It holds every identifier to one pattern. The naming convention above
       // has a format for each kind of name.
       'unicorn/id-match': 'off',
+      // Doc comments are in TSDoc's form, which puts ` * ` at the start of
+      // each line, and this rule removes it.
+      'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
       // It rejects names that start with `new`, and `newText` says what it
       // holds.
       'unicorn/no-keyword-prefix': 'off',

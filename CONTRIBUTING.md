@@ -137,7 +137,15 @@ linters point them out:
 
 - **Numbers:** every number gets a name, as a `const` or as the key of
   an object literal, in tests too. Only -1, 0, and 1 go without one.
-  Numbers of four digits or more take separators: `1_000`.
+  Numbers of four digits or more take separators: `1_000`. The digits
+  of a hexadecimal number go in fours, so a code point keeps the
+  digits of its `U+` form: `0xd800`, `0x10_ffff`.
+- **Escapes:** an escape in a regular expression names its code point,
+  with its letters in uppercase: `\u{A9}`, not `\xA9` or `\u{a9}`.
+- **Doc comments:** in TSDoc's form, with `*` at the start of each
+  line, and a comment with one line of text on one line:
+  `/** The help text. */`. The lint asks for the one-line form, and
+  review keeps the prefix.
 - **Complexity:** a function's cyclomatic complexity stays at 10 or
   below, its blocks nest at most 3 deep, and its callbacks at most 4.
 - **Order:** imports, object keys, and other lists are sorted in

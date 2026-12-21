@@ -7,9 +7,7 @@ import { usage } from './run.ts';
 import { templatePaths, templates } from './templates.ts';
 import { capture } from './testing.ts';
 
-/**
-The longest path of a template's copy, which the usage pads the others to.
-*/
+/** The longest path of a template's copy, which the usage pads the rest to. */
 const width = Math.max(...templatePaths.map((file) => file.length));
 
 describe('run', () => {

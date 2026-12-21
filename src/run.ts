@@ -17,9 +17,7 @@ import { isStack, sortedStacks, stackNames } from './stacks.ts';
 import { isTemplatePath } from './templates.ts';
 import type { Terminal } from './terminal.ts';
 
-/**
-The help text.
-*/
+/** The help text. */
 export const usage = `Usage: repo-kit <command> [options]
 
 Copies a standard set of config and community files into a repository
@@ -81,28 +79,20 @@ Options:
   --version   Print the version.
 `;
 
-/**
-Where and when the command runs.
-*/
+/** Where and when the command runs. */
 export interface Environment {
-  /**
-  The directory the command started in.
-  */
+  /** The directory the command started in. */
   readonly directory: string;
   /**
-  The terminal the command runs in, where `init` asks before it writes, or
-  nothing when standard input is not a terminal.
-  */
+   * The terminal the command runs in, where `init` asks before it writes, or
+   * nothing when standard input is not a terminal.
+   */
   readonly terminal: Terminal | undefined;
-  /**
-  The current year, as four digits.
-  */
+  /** The current year, as four digits. */
   readonly year: string;
 }
 
-/**
-What the arguments ask for.
-*/
+/** What the arguments ask for. */
 type Command =
   | { readonly kind: 'add'; readonly options: AddOptions }
   | { readonly kind: 'check' }
@@ -112,14 +102,10 @@ type Command =
   | { readonly kind: 'none' }
   | { readonly kind: 'version' };
 
-/**
-A command that a repository runs, as its name.
-*/
+/** A command that a repository runs, as its name. */
 type CommandName = 'add' | 'check' | 'init';
 
-/**
-The options as parseArgs returns them.
-*/
+/** The options as parseArgs returns them. */
 interface Flags {
   readonly codeowners?: string | undefined;
   readonly conduct?: string | undefined;
@@ -134,23 +120,17 @@ interface Flags {
   readonly yes?: boolean | undefined;
 }
 
-/**
-The values that flags give, or why a flag cannot give one.
-*/
+/** The values that flags give, or why a flag cannot give one. */
 type Given =
   | { readonly kind: 'given'; readonly values: Values }
   | { readonly kind: 'invalid'; readonly message: string };
 
-/**
-The stacks that `--stacks` gives, if it is given, or why it cannot give them.
-*/
+/** The stacks that `--stacks` gives, if given, or why it cannot give them. */
 type GivenStacks =
   | { readonly kind: 'given'; readonly stacks: readonly Stack[] | undefined }
   | { readonly kind: 'invalid'; readonly message: string };
 
-/**
-An option that only some commands take.
-*/
+/** An option that only some commands take. */
 type OptionName =
   | 'codeowners'
   | 'conduct'
@@ -162,9 +142,7 @@ type OptionName =
   | 'year'
   | 'yes';
 
-/**
-The commands that take each option.
-*/
+/** The commands that take each option. */
 const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
   codeowners: ['add', 'init'],
   conduct: ['add', 'init'],
@@ -189,39 +167,33 @@ const optionNames: readonly OptionName[] = [
   'yes',
 ];
 
-/**
-The stacks, as a choice of one, for a message that names them all.
-*/
+/** The stacks, as a choice of one, for a message that names them all. */
 const stackChoice = new Intl.ListFormat('en', { type: 'disjunction' }).format(
   stackNames,
 );
 
-/**
-A name that a heading holds as it is: one line, with no space at either end.
-*/
+/** A name a heading holds as it is: one line, with no space at either end. */
 const namePattern = /^\S(?:.*\S)?$/v;
 
 /**
-A code owner as GitHub reads one in CODEOWNERS: a user, such as `@octocat`; a
-team, such as `@octo-org/docs`; or an email address.
-*/
+ * A code owner as GitHub reads one in CODEOWNERS: a user, such as `@octocat`; a
+ * team, such as `@octo-org/docs`; or an email address.
+ */
 const ownerPattern = /^(?:@[\w\-]+(?:\/[\w\-.]+)?|[^\s@]+@[^\s@]+)$/v;
 
 /**
-An email address that a Markdown link can hold as it is: a local part of
-letters, digits, and `._%+-`, then a domain with at least one dot.
-*/
+ * An email address that a Markdown link can hold as it is: a local part of
+ * letters, digits, and `._%+-`, then a domain with at least one dot.
+ */
 const addressPattern = /^[\w%+\-.]+@[\d\-a-z]+(?:\.[\d\-a-z]+)+$/iv;
 
-/**
-A year, as four digits.
-*/
+/** A year, as four digits. */
 const yearPattern = /^\d{4}$/v;
 
 /**
-Runs the command with its arguments, the ones after the script's path, and
-returns the exit code.
-*/
+ * Runs the command with its arguments, the ones after the script's path, and
+ * returns the exit code.
+ */
 export async function run(
   argv: readonly string[],
   output: Output,
@@ -318,9 +290,9 @@ function commandOf(positionals: readonly string[], flags: Flags): Command {
 }
 
 /**
-What a command runs with: the repository is the git work tree the command
-started in.
-*/
+ * What a command runs with: the repository is the git work tree the command
+ * started in.
+ */
 function contextOf(output: Output, environment: Environment): Context {
   return {
     output,
@@ -330,9 +302,9 @@ function contextOf(output: Output, environment: Environment): Context {
 }
 
 /**
-The value a flag gives, when it has the form the value takes, or why it does
-not, with the form in words.
-*/
+ * The value a flag gives, when it has the form the value takes, or why it does
+ * not, with the form in words.
+ */
 function givenMatching(
   name: 'conduct' | 'name' | 'repository' | 'year',
   text: string | undefined,
@@ -353,9 +325,9 @@ function givenMatching(
 }
 
 /**
-The code owners that `--codeowners` gives, with one space between each, or why
-it cannot give them.
-*/
+ * The code owners that `--codeowners` gives, with one space between each, or
+ * why it cannot give them.
+ */
 function givenOwners(text: string | undefined): Given {
   if (text === undefined) {
     return { kind: 'given', values: {} };
@@ -375,9 +347,9 @@ function givenOwners(text: string | undefined): Given {
 }
 
 /**
-The stacks that `--stacks` gives, separated by commas, sorted by name and each
-once, or why it cannot give them.
-*/
+ * The stacks that `--stacks` gives, separated by commas, sorted by name and
+ * each once, or why it cannot give them.
+ */
 function givenStacks(text: string | undefined): GivenStacks {
   if (text === undefined) {
     return { kind: 'given', stacks: undefined };
@@ -399,9 +371,9 @@ function givenStacks(text: string | undefined): GivenStacks {
 }
 
 /**
-The values that `--codeowners`, `--conduct`, `--holder`, `--name`,
-`--repository`, and `--year` give, or why one of them cannot give its value.
-*/
+ * The values that `--codeowners`, `--conduct`, `--holder`, `--name`,
+ * `--repository`, and `--year` give, or why one of them cannot give its value.
+ */
 function givenValues(flags: Flags): Given {
   if (flags.holder?.trim() === '') {
     return { kind: 'invalid', message: '--holder needs a name' };
@@ -470,9 +442,7 @@ function invalid(message: string): Command {
   return { kind: 'invalid', message };
 }
 
-/**
-Whether an error is parseArgs reporting arguments it cannot accept.
-*/
+/** Whether an error is parseArgs reporting arguments it cannot accept. */
 function isArgumentError(error: unknown): error is TypeError {
   return (
     error instanceof TypeError &&
@@ -482,9 +452,7 @@ function isArgumentError(error: unknown): error is TypeError {
   );
 }
 
-/**
-An option given to a command that does not take it, as a usage error.
-*/
+/** An option given to a command that does not take it, as a usage error. */
 function misplacedOption(
   command: CommandName,
   flags: Flags,
