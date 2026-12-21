@@ -6,25 +6,25 @@ import type { ResolvedStacks, StackSources } from './stacks.ts';
 import { resolveStacks } from './stacks.ts';
 
 /**
-How a copy relates to its template once repo-kit writes it (ADR 0002). A
-synced copy follows its template, and `check` compares the two. A seeded copy
-is the repository's own once written, so `check` only looks for it.
-*/
+ * How a copy relates to its template once repo-kit writes it (ADR 0002). A
+ * synced copy follows its template, and `check` compares the two. A seeded copy
+ * is the repository's own once written, so `check` only looks for it.
+ */
 export type Kind = 'seeded' | 'synced';
 
 /**
-A template, named by the path its copy is written to, from the repository's
-root. The template lives at the same path under `templates/`.
-*/
+ * A template, named by the path its copy is written to, from the repository's
+ * root. The template lives at the same path under `templates/`.
+ */
 export interface Template {
   readonly file: string;
   readonly kind: Kind;
 }
 
 /**
-Templates read for a repository: each with the parts for its stacks, and the
-stacks that selected them.
-*/
+ * Templates read for a repository: each with the parts for its stacks, and the
+ * stacks that selected them.
+ */
 export interface TemplatesFor {
   readonly stacks: ResolvedStacks;
   readonly templates: readonly {
@@ -34,14 +34,12 @@ export interface TemplatesFor {
 }
 
 /**
-The folder that holds the templates. The sources in `src/` and the build in
-`dist/` both sit one level below the package's root, and so does this folder.
-*/
+ * The folder that holds the templates. The sources in `src/` and the build in
+ * `dist/` both sit one level below the package's root, and so does this folder.
+ */
 const templatesDirectory = path.join(import.meta.dirname, '..', 'templates');
 
-/**
-The templates, each with its kind.
-*/
+/** The templates, each with its kind. */
 export const templates: readonly Template[] = [
   { file: '.editorconfig', kind: 'synced' },
   { file: '.gitattributes', kind: 'synced' },
@@ -59,42 +57,36 @@ export const templates: readonly Template[] = [
   { file: 'SECURITY.md', kind: 'seeded' },
 ];
 
-/**
-The path of each template's copy.
-*/
+/** The path of each template's copy. */
 export const templatePaths: readonly string[] = templates.map(
   ({ file }) => file,
 );
 
-/**
-Whether a template is seeded: written once, and then the repository's own.
-*/
+/** Whether a template is seeded: written once, then the repository's own. */
 export function isSeeded(templatePath: string): boolean {
   return templates.some(
     ({ file, kind }) => file === templatePath && kind === 'seeded',
   );
 }
 
-/**
-Whether a path names a template.
-*/
+/** Whether a path names a template. */
 export function isTemplatePath(file: string): boolean {
   return templatePaths.includes(file);
 }
 
 /**
-The text of a template, as it is stored, with its placeholders, and with the
-parts for every stack between their markers.
-*/
+ * The text of a template, as it is stored, with its placeholders, and with the
+ * parts for every stack between their markers.
+ */
 export function readTemplate(templatePath: string): string {
   return readFileSync(path.join(templatesDirectory, templatePath), 'utf8');
 }
 
 /**
-The templates for a repository's copies, by their paths, each with the parts
-for the repository's stacks: those given, else those recorded, else, when a
-template has parts, those found at the repository's root (ADR 0011).
-*/
+ * The templates for a repository's copies, by their paths, each with the parts
+ * for the repository's stacks: those given, else those recorded, else, when a
+ * template has parts, those found at the repository's root (ADR 0011).
+ */
 export function templatesFor(
   paths: readonly string[],
   sources: Omit<StackSources, 'hasParts'>,

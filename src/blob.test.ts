@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { blobId } from './blob.ts';
 
-/**
-The blob id git prints for a text, read from standard input as it is.
-*/
+/** The blob id git prints for a text, read from standard input as it is. */
 function hashObject(text: string): string {
   return spawnSync('git', ['hash-object', '--stdin'], {
     encoding: 'utf8',

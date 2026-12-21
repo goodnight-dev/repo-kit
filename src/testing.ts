@@ -16,9 +16,7 @@ import type { Output } from './context.ts';
 import { run } from './run.ts';
 import { terminalOf } from './terminal.ts';
 
-/**
-What a run of the command wrote, and its exit code.
-*/
+/** What a run of the command wrote, and its exit code. */
 export interface Result {
   readonly code: number;
   readonly stderr: string;
@@ -26,17 +24,17 @@ export interface Result {
 }
 
 /**
-The year the tests run the command in, so that what it writes does not depend
-on the clock.
-*/
+ * The year the tests run the command in, so that what it writes does not depend
+ * on the clock.
+ */
 export const testYear = '2026';
 
 /**
-Runs the command in a directory and collects what it writes. With an answer,
-the command runs at a terminal where the answer is typed to any question, and
-the question goes to standard output, as at a real terminal; without one,
-standard input is not a terminal.
-*/
+ * Runs the command in a directory and collects what it writes. With an answer,
+ * the command runs at a terminal where the answer is typed to any question, and
+ * the question goes to standard output, as at a real terminal; without one,
+ * standard input is not a terminal.
+ */
 export async function capture(
   argv: readonly string[],
   directory: string = process.cwd(),
@@ -75,9 +73,9 @@ export async function capture(
 }
 
 /**
-Runs git in a directory and returns what it prints. A failure throws, with
-git's message.
-*/
+ * Runs git in a directory and returns what it prints. A failure throws, with
+ * git's message.
+ */
 export function git(
   directory: string,
   ...gitArguments: readonly string[]
@@ -93,11 +91,11 @@ export function git(
 }
 
 /**
-The environment variables that point git at a repository of their own instead
-of the one around its working directory, as git lists them. A git hook that
-runs in a linked worktree sets GIT_DIR, and with it set, git in a test's
-temporary folder would work on the repository that runs the hook.
-*/
+ * The environment variables that point git at a repository of their own instead
+ * of the one around its working directory, as git lists them. A git hook that
+ * runs in a linked worktree sets GIT_DIR, and with it set, git in a test's
+ * temporary folder would work on the repository that runs the hook.
+ */
 const repositoryVariables: readonly string[] = git(
   tmpdir(),
   'rev-parse',
@@ -106,20 +104,18 @@ const repositoryVariables: readonly string[] = git(
   .trim()
   .split('\n');
 
-/**
-Reads a file of a repository.
-*/
+/** Reads a file of a repository. */
 export function readText(root: string, file: string): string {
   return readFileSync(path.join(root, file), 'utf8');
 }
 
 /**
-Makes an empty git repository in a new temporary folder, for the test that
-calls it, and returns its path. Until the test ends, git reads no global or
-system configuration, so the `user.name` of whoever runs the tests stays out
-of them, and no variable in the environment points it at another repository,
-such as the one a git hook runs in. The folder is removed when the test ends.
-*/
+ * Makes an empty git repository in a new temporary folder, for the test that
+ * calls it, and returns its path. Until the test ends, git reads no global or
+ * system configuration, so the `user.name` of whoever runs the tests stays out
+ * of them, and no variable in the environment points it at another repository,
+ * such as the one a git hook runs in. The folder is removed when the test ends.
+ */
 export function temporaryRepository(): string {
   for (const name of repositoryVariables) {
     vi.stubEnv(name, undefined);
@@ -135,9 +131,7 @@ export function temporaryRepository(): string {
   return directory;
 }
 
-/**
-Writes a file of a repository, and the folders it sits in.
-*/
+/** Writes a file of a repository, and the folders it sits in. */
 export function writeText(root: string, file: string, text: string): void {
   const target = path.join(root, file);
   mkdirSync(path.dirname(target), { recursive: true });

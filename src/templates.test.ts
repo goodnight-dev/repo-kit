@@ -15,9 +15,9 @@ import {
 } from './templates.ts';
 
 /**
-A text that a template's parts select, and the stacks that select it, in
-words.
-*/
+ * A text that a template's parts select, and the stacks that select it, in
+ * words.
+ */
 interface Selection {
   readonly stacks: string;
   readonly text: string;
@@ -25,29 +25,23 @@ interface Selection {
 
 const dependabotFile = '.github/dependabot.yml';
 
-/**
-The repository's root, where Prettier finds this repository's config.
-*/
+/** The repository's root, where Prettier finds this repository's config. */
 const root = path.join(import.meta.dirname, '..');
 
-/**
-A value longer than any line a formatter wraps at.
-*/
+/** A value longer than any line a formatter wraps at. */
 const longValue = 100;
 
-/**
-The longest owner and the longest repository name that GitHub allows.
-*/
+/** The longest owner and the longest repository name that GitHub allows. */
 const longestOwner = 39;
 
 const longestName = 100;
 
 /**
-The values at both ends of the lengths a repository can hold: a single
-character, after the `@` of a code owner, before the domain of an address, on
-each side of a repository's slash, and in its name, and longer than any line,
-or as long as GitHub allows. The year always has four digits.
-*/
+ * The values at both ends of the lengths a repository can hold: a single
+ * character, after the `@` of a code owner, before the domain of an address, on
+ * each side of a repository's slash, and in its name, and longer than any line,
+ * or as long as GitHub allows. The year always has four digits.
+ */
 const samples: readonly Values[] = [
   {
     codeowners: '@a',
@@ -68,21 +62,21 @@ const samples: readonly Values[] = [
 ];
 
 /**
-The quotes that a repository's Prettier may keep: this repository's single
-quotes, or Prettier's default double quotes. A template quotes nothing that
-the setting would change, such as the labels of an issue form.
-*/
+ * The quotes that a repository's Prettier may keep: this repository's single
+ * quotes, or Prettier's default double quotes. A template quotes nothing that
+ * the setting would change, such as the labels of an issue form.
+ */
 const quoteStyles = [
   { quotes: 'single', singleQuote: true },
   { quotes: 'double', singleQuote: false },
 ] as const;
 
 /**
-Every set of stacks a repository can record, from none to all seven: each set
-of the stacks before one, without it and with it, for each stack in turn. The
-smaller sets come first, so a text is named by the fewest stacks that select
-it.
-*/
+ * Every set of stacks a repository can record, from none to all seven: each set
+ * of the stacks before one, without it and with it, for each stack in turn. The
+ * smaller sets come first, so a text is named by the fewest stacks that select
+ * it.
+ */
 function allStackSets(): readonly (readonly Stack[])[] {
   let sets: readonly (readonly Stack[])[] = [[]];
   for (const stack of stackNames) {
@@ -97,9 +91,7 @@ function allStackSets(): readonly (readonly Stack[])[] {
 
 const stackSets = allStackSets();
 
-/**
-The ecosystems that a copy of Dependabot's settings updates, in order.
-*/
+/** The ecosystems that a copy of Dependabot's settings updates, in order. */
 function ecosystems(text: string): readonly string[] {
   const found: string[] = [];
   for (const { groups } of text.matchAll(
@@ -114,10 +106,10 @@ function ecosystems(text: string): readonly string[] {
 }
 
 /**
-Each text that a template's parts select from every set of stacks, with the
-first set that selects it. A template without parts selects one text, for any
-stacks.
-*/
+ * Each text that a template's parts select from every set of stacks, with the
+ * first set that selects it. A template without parts selects one text, for any
+ * stacks.
+ */
 function selections(templatePath: string): readonly Selection[] {
   const template = readTemplate(templatePath);
   const texts = new Map<string, readonly Stack[]>();
@@ -137,9 +129,9 @@ function selections(templatePath: string): readonly Selection[] {
 }
 
 /**
-The templates that Prettier formats: those it has a parser for, by the path
-of the copy.
-*/
+ * The templates that Prettier formats: those it has a parser for, by the path
+ * of the copy.
+ */
 const parsed = await Promise.all(
   templatePaths.map(async (templatePath) => {
     const { inferredParser } = await getFileInfo(path.join(root, templatePath));

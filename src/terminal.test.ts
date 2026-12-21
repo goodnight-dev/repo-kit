@@ -7,9 +7,9 @@ import { terminalOf } from './terminal.ts';
 const question = 'Go ahead? [y/N] ';
 
 /**
-Asks the question at a terminal that reads the given input, and returns the
-answer with everything the terminal wrote.
-*/
+ * Asks the question at a terminal that reads the given input, and returns the
+ * answer with everything the terminal wrote.
+ */
 async function ask(
   input: readonly string[],
   isTerminal = false,

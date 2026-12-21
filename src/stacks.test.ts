@@ -11,17 +11,15 @@ import {
 } from './stacks.ts';
 import { temporaryRepository, writeText } from './testing.ts';
 
-/**
-A repository with a package.json at its root, and nothing else.
-*/
+/** A repository with a package.json at its root, and nothing else. */
 function nodeRepository(): string {
   return repositoryWith([['package.json', '{}\n']]);
 }
 
 /**
-A repository that holds the files given, each by its path from the root, with
-the text given.
-*/
+ * A repository that holds the files given, each by its path from the root, with
+ * the text given.
+ */
 function repositoryWith(files: readonly (readonly [string, string])[]): string {
   const root = temporaryRepository();
   for (const [file, text] of files) {

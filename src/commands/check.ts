@@ -10,26 +10,22 @@ import { selectParts } from '../parts.ts';
 import { placeholderNames, render } from '../placeholders.ts';
 import { isSeeded, isTemplatePath, readTemplate } from '../templates.ts';
 
-/**
-How one copy compares with its template.
-*/
+/** How one copy compares with its template. */
 interface Report {
   /**
-  Whether the copy fails the check: it does unless it matches its template,
-  or differs from it for a recorded reason.
-  */
+   * Whether the copy fails the check: it does unless it matches its template,
+   * or differs from it for a recorded reason.
+   */
   readonly failing: boolean;
-  /**
-  The comparison, in words.
-  */
+  /** The comparison, in words. */
   readonly text: string;
 }
 
 /**
-Reports how each recorded copy compares with its template, and fails when any
-copy is behind its template, missing, or different without a recorded reason.
-A seeded copy is the repository's own, so it fails only when it is missing.
-*/
+ * Reports how each recorded copy compares with its template, and fails when any
+ * copy is behind its template, missing, or different without a recorded reason.
+ * A seeded copy is the repository's own, so it fails only when it is missing.
+ */
 export function check(context: Context): number {
   const read = readManifest(context.root);
   if (read.kind === 'missing') {
@@ -67,11 +63,11 @@ export function check(context: Context): number {
 }
 
 /**
-Compares a copy with its template, with the parts for the recorded stacks and
-rendered with the recorded values. A copy that matches neither its template
-nor the text repo-kit wrote has been edited. A seeded copy is only looked for,
-since its text is the repository's own.
-*/
+ * Compares a copy with its template, with the parts for the recorded stacks and
+ * rendered with the recorded values. A copy that matches neither its template
+ * nor the text repo-kit wrote has been edited. A seeded copy is only looked
+ * for, since its text is the repository's own.
+ */
 function compare(
   file: string,
   copy: Copy,

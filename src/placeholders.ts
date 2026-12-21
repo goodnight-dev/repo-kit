@@ -3,48 +3,41 @@ import { username } from './git.ts';
 import { gitHubRepository, nameOf } from './github.ts';
 
 /**
-A value that differs between repositories, which a template leaves as a
-placeholder: its name between braces, such as `{holder}`.
-*/
+ * A value that differs between repositories, which a template leaves as a
+ * placeholder: its name between braces, such as `{holder}`.
+ */
 export interface Placeholder {
-  /**
-  What the value is, for a message that asks for it.
-  */
+  /** What the value is, for a message that asks for it. */
   readonly description: string;
   /**
-  Finds the value when neither a flag nor the manifest gives it, from the
-  repository or from the values given. A value that repo-kit cannot find for
-  itself has none.
-  */
+   * Finds the value when neither a flag nor the manifest gives it, from the
+   * repository or from the values given. A value that repo-kit cannot find for
+   * itself has none.
+   */
   readonly detect?: (context: Context, values: Values) => string | undefined;
-  /**
-  The flag that gives the value, with a word for its argument.
-  */
+  /** The flag that gives the value, with a word for its argument. */
   readonly flag: string;
   /**
-  The placeholder whose value this one's comes from when nothing gives it.
-  When that one has no value either, its flag gives both, so a message asks
-  for that flag alone.
-  */
+   * The placeholder whose value this one's comes from when nothing gives it.
+   * When that one has no value either, its flag gives both, so a message asks
+   * for that flag alone.
+   */
   readonly from?: string;
 }
 
 /**
-A value for each placeholder a set of templates uses, or the placeholders that
-nothing gives a value for, without one whose value comes from another of them.
-*/
+ * A value for each placeholder a set of templates uses, or the placeholders
+ * that nothing gives a value for, without one whose value comes from another of
+ * them.
+ */
 export type Resolved =
   | { readonly kind: 'missing'; readonly placeholders: readonly Placeholder[] }
   | { readonly kind: 'resolved'; readonly values: Values };
 
-/**
-The values a repository fills in, each by the name its placeholder uses.
-*/
+/** The values a repository fills in, each by the name its placeholder uses. */
 export type Values = Readonly<Record<string, string>>;
 
-/**
-The placeholders, by name. A template uses no other names.
-*/
+/** The placeholders, by name. A template uses no other names. */
 export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
   // Nothing in a repository says who should review it, so the code owners
   // come only from a flag or from the manifest.
@@ -87,9 +80,9 @@ export const placeholders: Readonly<Record<string, Placeholder | undefined>> = {
 };
 
 /**
-Why repo-kit cannot go on without some values, with the flags that give them,
-so that one run names them all.
-*/
+ * Why repo-kit cannot go on without some values, with the flags that give them,
+ * so that one run names them all.
+ */
 export function missingValues(missing: readonly Placeholder[]): string {
   const descriptions = new Intl.ListFormat('en', {
     type: 'disjunction',
@@ -101,14 +94,14 @@ export function missingValues(missing: readonly Placeholder[]): string {
 }
 
 /**
-The values for the placeholders named: each from the values given, such as
-the flags over the recorded values, or else from what repo-kit can detect. The
-result also keeps every value given.
-
-A placeholder without a value is left out of the missing ones when the
-placeholder its value comes from is missing too, since that one's flag gives
-both.
-*/
+ * The values for the placeholders named: each from the values given, such as
+ * the flags over the recorded values, or else from what repo-kit can detect.
+ * The result also keeps every value given.
+ *
+ * A placeholder without a value is left out of the missing ones when the
+ * placeholder its value comes from is missing too, since that one's flag gives
+ * both.
+ */
 export function resolveValues(
   names: readonly string[],
   given: Values,
@@ -142,15 +135,15 @@ export function resolveValues(
 }
 
 /**
-A placeholder in a template's text: a name in lowercase letters between
-braces.
-*/
+ * A placeholder in a template's text: a name in lowercase letters between
+ * braces.
+ */
 const placeholder = /\{(?<name>[a-z]+)\}/gv;
 
 /**
-The names of the placeholders in a template's text, each once, in the order
-they first appear.
-*/
+ * The names of the placeholders in a template's text, each once, in the order
+ * they first appear.
+ */
 export function placeholderNames(text: string): readonly string[] {
   const names = new Set<string>();
   for (const { groups } of text.matchAll(placeholder)) {
@@ -163,9 +156,9 @@ export function placeholderNames(text: string): readonly string[] {
 }
 
 /**
-A template's text with each placeholder replaced by its value. A name with no
-value is a mistake in the caller, which finds every value first.
-*/
+ * A template's text with each placeholder replaced by its value. A name with no
+ * value is a mistake in the caller, which finds every value first.
+ */
 export function render(text: string, values: Values): string {
   return text.replaceAll(placeholder, (_match: string, name: string) => {
     const value = values[name];
@@ -177,9 +170,9 @@ export function render(text: string, values: Values): string {
 }
 
 /**
-The repository's name on GitHub: the part after the slash of the repository
-given, or else of the one that the origin remote names.
-*/
+ * The repository's name on GitHub: the part after the slash of the repository
+ * given, or else of the one that the origin remote names.
+ */
 function nameOnGitHub(context: Context, values: Values): string | undefined {
   const repository = values['repository'] ?? gitHubRepository(context.root);
   return repository === undefined ? undefined : nameOf(repository);
