@@ -62,7 +62,7 @@ export function check(context: Context): number {
     return exitCode.success;
   }
   const copies =
-    outOfStep === 1 ? '1 copy is' : `${outOfStep.toString()} copies are`;
+    outOfStep === 1 ? '1 copy is' : `${String(outOfStep)} copies are`;
   context.output.stderr(
     `repo-kit: ${copies} out of step with the templates.\n`,
   );

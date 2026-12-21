@@ -103,7 +103,7 @@ export function formatManifest(manifest: Manifest): string {
   );
   const text = printObject(
     [
-      ['version', formatVersion.toString()],
+      ['version', String(formatVersion)],
       ['values', printObject(values, nesting.section)],
       ['stacks', `[${stacks.join(', ')}]`],
       ['files', printObject(files, nesting.section)],
@@ -295,7 +295,7 @@ function versionProblem(version: unknown): string | undefined {
     return undefined;
   }
   if (typeof version === 'number' && version > formatVersion) {
-    return `is in format version ${version.toString()}, from a newer release of repo-kit`;
+    return `is in format version ${String(version)}, from a newer release of repo-kit`;
   }
-  return `needs "version": ${formatVersion.toString()}`;
+  return `needs "version": ${String(formatVersion)}`;
 }
