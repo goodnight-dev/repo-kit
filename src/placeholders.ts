@@ -146,7 +146,7 @@ export function resolveValues(
 A placeholder in a template's text: a name in lowercase letters between
 braces.
 */
-const placeholder = /\{([a-z]+)\}/gv;
+const placeholder = /\{(?<name>[a-z]+)\}/gv;
 
 /**
 The names of the placeholders in a template's text, each once, in the order
@@ -154,7 +154,8 @@ they first appear.
 */
 export function placeholderNames(text: string): readonly string[] {
   const names = new Set<string>();
-  for (const [, name] of text.matchAll(placeholder)) {
+  for (const { groups } of text.matchAll(placeholder)) {
+    const name = groups?.['name'];
     if (name !== undefined) {
       names.add(name);
     }

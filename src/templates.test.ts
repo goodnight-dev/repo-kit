@@ -105,9 +105,10 @@ The ecosystems that a copy of Dependabot's settings updates, in order.
 */
 function ecosystems(text: string): readonly string[] {
   const found: string[] = [];
-  for (const [, ecosystem] of text.matchAll(
-    /^ {2}- package-ecosystem: (\S+)$/gmv,
+  for (const { groups } of text.matchAll(
+    /^ {2}- package-ecosystem: (?<ecosystem>\S+)$/gmv,
   )) {
+    const ecosystem = groups?.['ecosystem'];
     if (ecosystem !== undefined) {
       found.push(ecosystem);
     }

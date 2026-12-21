@@ -201,13 +201,13 @@ const namePattern = /^\S(?:.*\S)?$/v;
 A code owner as GitHub reads one in CODEOWNERS: a user, such as `@octocat`; a
 team, such as `@octo-org/docs`; or an email address.
 */
-const ownerPattern = /^(?:@[\w\-]+(?:\/[\w.\-]+)?|[^\s@]+@[^\s@]+)$/v;
+const ownerPattern = /^(?:@[\w\-]+(?:\/[\w\-.]+)?|[^\s@]+@[^\s@]+)$/v;
 
 /**
 An email address that a Markdown link can hold as it is: a local part of
 letters, digits, and `._%+-`, then a domain with at least one dot.
 */
-const addressPattern = /^[\w.%+\-]+@[a-z\d\-]+(?:\.[a-z\d\-]+)+$/iv;
+const addressPattern = /^[\w%+\-.]+@[\d\-a-z]+(?:\.[\d\-a-z]+)+$/iv;
 
 /**
 A year, as four digits.
