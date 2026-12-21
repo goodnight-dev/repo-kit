@@ -2,8 +2,13 @@
 
 repo-kit is built in milestones. Each milestone is a set of issues,
 and the work itself is tracked in those issues and their pull
-requests. M1 to M4 lead to 1.0.0. The decisions behind the plan are in
-[`docs/decisions`](decisions/README.md).
+requests. M1 to M4 lead to 1.0.0, and on GitHub
+[M1](https://github.com/goodnight-dev/repo-kit/milestone/1),
+[M2](https://github.com/goodnight-dev/repo-kit/milestone/2),
+[M3](https://github.com/goodnight-dev/repo-kit/milestone/3), and
+[M4](https://github.com/goodnight-dev/repo-kit/milestone/4) list their
+issues and show how far each one is. The decisions behind the plan are
+in [`docs/decisions`](decisions/README.md).
 
 ## M0: foundations
 
@@ -48,36 +53,41 @@ them is on npm.
 ## M2: existing repositories
 
 repo-kit is run on repositories that already hold their own versions
-of these files: `init` adds the manifest and `check` reports each
-difference, so a repository can take the template, or keep its own
-file with a reason. Each repository pins its version of repo-kit and
-runs `check` in CI. What those runs turn up shapes the templates. M2
-is done when `check` passes in CI on each repository's default branch.
+of these files (#67): `init` adds the manifest and `check` reports
+each difference, so a repository can take the template, or keep its
+own file with a reason. Each repository pins its version of repo-kit
+and runs `check` in CI. What those runs turn up shapes the templates.
+M2 is done when `check` passes in CI on each repository's default
+branch.
 
 ## M3: `update`
 
-`update` replaces each synced copy that a repository has not changed,
-and leaves an edited copy as it is, printing what its template changed
-since the copy was written, so that whoever runs it can merge the
-change ([ADR 0002](decisions/0002-update-unchanged-files-only.md)). It
-never touches a seeded copy. A decision record settles how it shows a
+`update` (#68) replaces each synced copy that a repository has not
+changed, and leaves an edited copy as it is, printing what its
+template changed since the copy was written, so that whoever runs it
+can merge the change
+([ADR 0002](decisions/0002-update-unchanged-files-only.md)). It never
+touches a seeded copy. A decision record settles how it shows a
 template's change. M3 is done when a template change reaches each
 repository from M2 through `update`, with no edited copy overwritten.
 
 ## M4: the 1.0 contract
 
 - a review of every command, flag, exit code, and manifest field, to
-  rename what needs it before 1.0 freezes them, and of every error
-  message, so that each names what fixes it;
+  rename what needs it before 1.0 freezes them (#69);
+- a next step in every error message: the command, flag, or file that
+  fixes the problem (#70);
 - a reference page for every command, flag, exit code, template,
   stack, value, and manifest field, with a test that keeps
-  `repo-kit --help` in step with it;
-- a decision record for the manifest's compatibility rule;
+  `repo-kit --help` in step with it (#72);
+- a decision record for the manifest's compatibility rule (#71);
 - CI on macOS as well as Linux, and on Node 24.0.0, the oldest release
-  the package allows;
-- prereleases published to npm under the `next` tag;
-- a security policy that names the supported 1.x line; and
-- the first release candidate, `1.0.0-rc.0`.
+  the package allows (#73);
+- prereleases published to npm under the `next` tag (#74);
+- npm set to refuse tokens for the package, so that nothing stored
+  anywhere can publish it (#75); and
+- the first release candidate, `1.0.0-rc.0`, with the release notes of
+  1.0.0 and a security policy that names the supported 1.x line (#76).
 
 ## 1.0
 
