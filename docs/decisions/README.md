@@ -60,3 +60,4 @@ fine.
 | [0010](0010-keep-a-repositorys-own-files.md) | Keep a repository's own files, recorded by the text repo-kit would write  | accepted           |
 | [0011](0011-stack-parts-between-markers.md)  | Keep each stack part inside its template, between markers                 | accepted           |
 | [0012](0012-own-zero-dependency-packages.md) | Declare no dependencies; bundle only the scope's zero-dependency packages | accepted           |
+| [0013](0013-audit-without-writing.md)        | Audit a repository with a command that writes nothing                     | accepted           |
