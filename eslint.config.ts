@@ -50,7 +50,7 @@ const config: Config[] = defineConfig(
       eslint.configs.recommended,
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked,
-      unicorn.configs.recommended,
+      unicorn.configs.all,
       perfectionist.configs['recommended-natural'],
       regexp.configs.recommended,
       eslintComments.recommended,
@@ -302,44 +302,10 @@ const config: Config[] = defineConfig(
       'regexp/no-useless-flag': 'error',
       'regexp/optimal-lookaround-quantifier': 'error',
 
-      // unicorn's recommended preset swaps core logical-assignment-operators
-      // for this rule, which wraps it and takes the same options. The core
-      // rule stays off, or each violation is reported twice. With these
-      // options, `if` statements that a logical assignment could replace are
-      // reported too.
-      'unicorn/logical-assignment-operators': [
-        'error',
-        'always',
-        { enforceForIfStatements: true },
-      ],
-      // Numbers of four digits or more are grouped by thousands: 1_000.
-      'unicorn/numeric-separators-style': [
-        'error',
-        { number: { groupLength: 3, minimumDigits: 4 } },
-      ],
-    },
-  },
-  {
-    // Rules of regexp's and unicorn's `all` configs that their recommended
-    // presets leave off.
-    files: ['**/*.ts'],
-    rules: {
-      'regexp/grapheme-string-literal': 'error',
-      'regexp/hexadecimal-escape': 'error',
-      'regexp/no-control-character': 'error',
-      'regexp/no-octal': 'error',
-      'regexp/no-standalone-backslash': 'error',
-      'regexp/prefer-escape-replacement-dollar-char': 'error',
-      'regexp/prefer-named-backreference': 'error',
-      'regexp/prefer-named-replacement': 'error',
-      'regexp/prefer-quantifier': 'error',
-      'regexp/prefer-regexp-exec': 'error',
-      'regexp/prefer-regexp-test': 'error',
-      'regexp/prefer-result-array-groups': 'error',
-      'regexp/unicode-escape': 'error',
-      'regexp/unicode-property': 'error',
-
-      'unicorn/consistent-destructuring': 'error',
+      // A name keeps the capitals its owner gives it, such as GitHub. A word
+      // all in lowercase stays as written, since a comment that says git means
+      // the command.
+      'unicorn/comment-content': ['error', { checkUniformCase: false }],
       // Each kind of function takes one syntax: a declaration when it is named
       // or exported, an arrow function everywhere else. Without options the
       // rule checks nothing.
@@ -356,21 +322,76 @@ const config: Config[] = defineConfig(
           typedVariables: 'arrow-function',
         },
       ],
-      'unicorn/iteration-fallback-style': 'error',
-      'unicorn/no-array-front-mutation': 'error',
-      'unicorn/no-async-promise-finally': 'error',
-      'unicorn/no-caught-error-message-rewrite': 'error',
-      'unicorn/no-invalid-file-input-accept': 'error',
-      'unicorn/no-missing-local-resource': 'error',
-      'unicorn/no-repeated-call-wrappers': 'error',
-      'unicorn/no-two-element-array-literal-loop': 'error',
-      'unicorn/no-unnecessary-default-arguments': 'error',
-      'unicorn/no-unused-properties': 'error',
-      'unicorn/prefer-json-import': 'error',
-      'unicorn/require-post-message-target-origin': 'error',
-      // Replaces the text in strings that matches a pattern. No pattern is
-      // set yet, so it reports nothing.
-      'unicorn/string-content': 'error',
+      // unicorn's `all` config swaps core logical-assignment-operators for
+      // this rule, which wraps it and takes the same options. The core rule
+      // stays off, or each violation is reported twice. With these options,
+      // `if` statements that a logical assignment could replace are reported
+      // too.
+      'unicorn/logical-assignment-operators': [
+        'error',
+        'always',
+        { enforceForIfStatements: true },
+      ],
+      // Numbers of four digits or more are grouped by thousands: 1_000.
+      'unicorn/numeric-separators-style': [
+        'error',
+        { number: { groupLength: 3, minimumDigits: 4 } },
+      ],
+      // A `try` block holds what can fail and little else: a complexity of 3
+      // leaves room for two branches.
+      'unicorn/try-complexity': ['error', { max: 3 }],
+    },
+  },
+  {
+    // unicorn's `all` config turns on each of the plugin's rules for
+    // JavaScript, so a rule that an update adds comes on with it. These stay
+    // off.
+    files: ['**/*.ts'],
+    rules: {
+      // It asks for a `return` once an expression takes more than one line.
+      // Prettier decides that, so a longer name could switch a function from
+      // one form to the other.
+      'unicorn/consistent-arrow-return-style': 'off',
+      // It holds every identifier to one pattern. The naming convention above
+      // has a format for each kind of name.
+      'unicorn/id-match': 'off',
+      // It rejects names that start with `new`, and `newText` says what it
+      // holds.
+      'unicorn/no-keyword-prefix': 'off',
+      // Prettier leaves the text of a comment alone, so comments are wrapped
+      // by hand.
+      'unicorn/no-manually-wrapped-comments': 'off',
+      // `new Date().getFullYear()` reads well without a variable for the date.
+      'unicorn/no-unreadable-new-expression': 'off',
+      // Node 24 has Error.isError(), but TypeScript's ES2025 library, the one
+      // tsconfig.json names, does not declare it.
+      'unicorn/prefer-error-is-error': 'off',
+      // Node 24, the oldest release the package supports, has none of what
+      // these ask for.
+      'unicorn/prefer-iterator-concat': 'off',
+      'unicorn/prefer-temporal': 'off',
+      'unicorn/prefer-uint8array-base64': 'off',
+      'unicorn/prefer-uint8array-hex': 'off',
+    },
+  },
+  {
+    // Rules of regexp's `all` config that its recommended preset leaves off.
+    files: ['**/*.ts'],
+    rules: {
+      'regexp/grapheme-string-literal': 'error',
+      'regexp/hexadecimal-escape': 'error',
+      'regexp/no-control-character': 'error',
+      'regexp/no-octal': 'error',
+      'regexp/no-standalone-backslash': 'error',
+      'regexp/prefer-escape-replacement-dollar-char': 'error',
+      'regexp/prefer-named-backreference': 'error',
+      'regexp/prefer-named-replacement': 'error',
+      'regexp/prefer-quantifier': 'error',
+      'regexp/prefer-regexp-exec': 'error',
+      'regexp/prefer-regexp-test': 'error',
+      'regexp/prefer-result-array-groups': 'error',
+      'regexp/unicode-escape': 'error',
+      'regexp/unicode-property': 'error',
     },
   },
   {
@@ -487,6 +508,18 @@ const config: Config[] = defineConfig(
       // conflicts with Prettier: braces on every block keep a one-line `if`
       // from growing a second statement outside its body.
       curly: ['error', 'all'],
+      // eslint-config-prettier turns this off too, since by default it also
+      // indents templates that Prettier formats, such as html ones. With the
+      // options that its README gives, it leaves those to Prettier.
+      'unicorn/template-indent': [
+        'error',
+        {
+          comments: ['indent'],
+          functions: ['dedent', 'stripIndent'],
+          selectors: [],
+          tags: ['dedent', 'outdent', 'sql', 'styled'],
+        },
+      ],
     },
   },
 );
