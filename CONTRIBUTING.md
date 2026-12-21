@@ -274,10 +274,12 @@ The workflow publishes through npm's
 [ADR 0007](docs/decisions/0007-trusted-publishing.md) records. npm
 trusts `release.yml` in this repository, running in the `npm`
 environment, which only `main` can deploy to, so no npm token exists
-anywhere. Each version on npm carries a provenance attestation that
-links it to the commit and the run that built it. Renaming the
-workflow file or the environment stops publishing until the trusted
-publisher on npm is changed to match.
+anywhere. The package's settings on npm also require two-factor
+authentication and disallow tokens, so a token made elsewhere, such as
+in a maintainer's account, cannot publish it. Each version on npm
+carries a provenance attestation that links it to the commit and the
+run that built it. Renaming the workflow file or the environment stops
+publishing until the trusted publisher on npm is changed to match.
 
 Version 0.0.0 was published by hand, once, to create the package.
 Every later version comes from the release workflow.
