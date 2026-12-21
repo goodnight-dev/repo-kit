@@ -2,11 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { hasParts, selectParts } from './parts.ts';
-import {
-  type ResolvedStacks,
-  resolveStacks,
-  type StackSources,
-} from './stacks.ts';
+import type { ResolvedStacks, StackSources } from './stacks.ts';
+import { resolveStacks } from './stacks.ts';
 
 /**
 How a copy relates to its template once repo-kit writes it (ADR 0002). A

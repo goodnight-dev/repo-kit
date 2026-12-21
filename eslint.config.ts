@@ -9,7 +9,8 @@ import perfectionist from 'eslint-plugin-perfectionist';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
 import regexp from 'eslint-plugin-regexp';
 import unicorn from 'eslint-plugin-unicorn';
-import { type Config, defineConfig, includeIgnoreFile } from 'eslint/config';
+import type { Config } from 'eslint/config';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
@@ -252,6 +253,17 @@ const config: Config[] = defineConfig(
       'no-param-reassign': ['error', { props: true }],
       'no-promise-executor-return': 'error',
       'no-proto': 'error',
+      // A type import is a statement of its own, never a `type` among the
+      // values in braces.
+      'no-restricted-syntax': [
+        'error',
+        {
+          message:
+            'Import types in a statement of their own: import type { ... }.',
+          selector:
+            'ImportDeclaration[importKind!="type"] > ImportSpecifier[importKind="type"]',
+        },
+      ],
       'no-return-assign': ['error', 'always'],
       'no-script-url': 'error',
       'no-self-compare': 'error',
@@ -293,6 +305,28 @@ const config: Config[] = defineConfig(
   {
     files: ['**/*.ts'],
     rules: {
+      // Imports go from far to near, with a blank line between the groups:
+      // packages, Node's own among them, then parent folders, then the same
+      // folder. A type import sits right before the value import of its
+      // module.
+      'perfectionist/sort-imports': [
+        'error',
+        {
+          fallbackSort: { type: 'type-import-first' },
+          groups: [
+            ['side-effect', 'side-effect-style'],
+            ['builtin', 'external'],
+            'internal',
+            'parent',
+            ['sibling', 'index'],
+            'ts-equals-import',
+            'unknown',
+          ],
+          order: 'asc',
+          type: 'natural',
+        },
+      ],
+
       // regexp's `all` config ships these as warnings, all but letter-case.
       // Here they are errors, like every other rule.
       'regexp/confusing-quantifier': 'error',

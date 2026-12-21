@@ -2,10 +2,9 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import type { Copy, Manifest } from '../manifest.ts';
-
 import { blobId } from '../blob.ts';
 import { exitCode } from '../context.ts';
+import type { Copy, Manifest } from '../manifest.ts';
 import {
   emptyManifest,
   manifestPath,

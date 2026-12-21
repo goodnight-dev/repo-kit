@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Stack } from './stacks.ts';
 import {
   detectStacks,
   foundAtRoot,
   isStack,
   resolveStacks,
   sortedStacks,
-  type Stack,
   stackNames,
 } from './stacks.ts';
 import { temporaryRepository, writeText } from './testing.ts';

@@ -2,13 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { blobId } from '../blob.ts';
-import { type Context, exitCode } from '../context.ts';
-import {
-  type Copy,
-  type Manifest,
-  manifestPath,
-  readManifest,
-} from '../manifest.ts';
+import type { Context } from '../context.ts';
+import { exitCode } from '../context.ts';
+import type { Copy, Manifest } from '../manifest.ts';
+import { manifestPath, readManifest } from '../manifest.ts';
 import { selectParts } from '../parts.ts';
 import { placeholderNames, render } from '../placeholders.ts';
 import { isSeeded, isTemplatePath, readTemplate } from '../templates.ts';

@@ -3,13 +3,10 @@ import { format, getFileInfo, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
 import { selectParts } from './parts.ts';
-import {
-  placeholderNames,
-  placeholders,
-  render,
-  type Values,
-} from './placeholders.ts';
-import { type Stack, stackNames } from './stacks.ts';
+import type { Values } from './placeholders.ts';
+import { placeholderNames, placeholders, render } from './placeholders.ts';
+import type { Stack } from './stacks.ts';
+import { stackNames } from './stacks.ts';
 import {
   isSeeded,
   isTemplatePath,

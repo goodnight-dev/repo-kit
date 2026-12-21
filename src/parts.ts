@@ -1,4 +1,5 @@
-import { isStack, type Stack } from './stacks.ts';
+import type { Stack } from './stacks.ts';
+import { isStack } from './stacks.ts';
 
 /**
 A line that marks where a part of a template begins or ends: an opening

@@ -13,7 +13,6 @@ import { Readable, Writable } from 'node:stream';
 import { onTestFinished, vi } from 'vitest';
 
 import type { Output } from './context.ts';
-
 import { run } from './run.ts';
 import { terminalOf } from './terminal.ts';
 

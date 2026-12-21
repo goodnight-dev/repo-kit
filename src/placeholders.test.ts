@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Context } from './context.ts';
-
+import type { Placeholder } from './placeholders.ts';
 import {
   missingValues,
-  type Placeholder,
   placeholderNames,
   placeholders,
   render,
