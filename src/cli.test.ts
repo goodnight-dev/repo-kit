@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ The exit code of a run that had one of its output streams closed, null when a
 signal ended it, and what it wrote to the other stream.
 */
 interface ClosedRun {
-  readonly code: null | number;
+  readonly code: ChildProcess['exitCode'];
   readonly written: string;
 }
 
@@ -63,7 +63,7 @@ describe('repo-kit', () => {
   it('writes this year into the license', () => {
     const root = temporaryRepository();
     const result = repositoryKit(root, 'add', '--holder', 'Ada', 'LICENSE');
-    const year = new Date().getFullYear().toString();
+    const year = String(new Date().getFullYear());
 
     expect(result.status).toBe(exitCode.success);
     expect(readText(root, 'LICENSE')).toContain(`Copyright (c) ${year} Ada\n`);

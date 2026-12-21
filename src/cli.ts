@@ -45,6 +45,6 @@ process.exitCode = await run(
           createInterface({ input: process.stdin, output: process.stdout }),
         )
       : undefined,
-    year: new Date().getFullYear().toString(),
+    year: String(new Date().getFullYear()),
   },
 );

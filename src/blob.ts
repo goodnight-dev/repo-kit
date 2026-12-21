@@ -8,7 +8,7 @@ git stores a text file, so a checkout with CRLF endings reads the same.
 export function blobId(text: string): string {
   const content = Buffer.from(text.replaceAll('\r\n', '\n'), 'utf8');
   return createHash('sha1')
-    .update(`blob ${content.byteLength.toString()}\0`)
+    .update(`blob ${String(content.byteLength)}\0`)
     .update(content)
     .digest('hex');
 }
