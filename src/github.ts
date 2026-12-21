@@ -4,14 +4,14 @@ import { originUrl } from './git.ts';
 A repository on GitHub, as `owner/name`: an owner of letters, digits, and
 hyphens between them, and a name of letters, digits, `.`, `_`, and `-`.
 */
-const repositoryPattern = /^[a-z\d](?:[a-z\d\-]*[a-z\d])?\/[\w.\-]+$/iv;
+const repositoryPattern = /^[\da-z](?:[\d\-a-z]*[\da-z])?\/[\w\-.]+$/iv;
 
 /**
 A remote URL on GitHub, in each form git takes: HTTPS, `ssh://`, and the
 scp-like `git@github.com:owner/name`, each with or without `.git`.
 */
 const remotePattern =
-  /^(?:https:\/\/(?:[^\/@]+@)?github\.com\/|ssh:\/\/(?:[^\/@]+@)?github\.com(?::\d+)?\/|(?:[^\/@:]+@)?github\.com:)(?<path>.+?)(?:\.git)?\/?$/iv;
+  /^(?:https:\/\/(?:[^\/@]+@)?github\.com\/|ssh:\/\/(?:[^\/@]+@)?github\.com(?::\d+)?\/|(?:[^\/:@]+@)?github\.com:)(?<path>.+?)(?:\.git)?\/?$/iv;
 
 /**
 The repository on GitHub that the `origin` remote of a directory's repository

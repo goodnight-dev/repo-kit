@@ -21,7 +21,7 @@ interface State {
 A line that opens a part: a comment that names the stacks the part is for,
 such as `# repo-kit stacks: node, typescript, react`.
 */
-const opening = /^\s*# repo-kit stacks: (.+)$/v;
+const opening = /^\s*# repo-kit stacks: (?<stacks>.+)$/v;
 
 /**
 A line that closes a part.
@@ -72,7 +72,7 @@ function markerOf(line: string): Marker | undefined {
   if (closing.test(line)) {
     return { kind: 'closing' };
   }
-  const names = opening.exec(line)?.[1]?.split(', ');
+  const names = opening.exec(line)?.groups?.['stacks']?.split(', ');
   if (names === undefined) {
     return undefined;
   }
