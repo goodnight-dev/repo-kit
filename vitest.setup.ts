@@ -2,9 +2,9 @@ import { format } from 'node:util';
 import { afterAll, afterEach } from 'vitest';
 
 /**
-What the tests wrote to console.error and console.warn, and the warnings Node
-emitted, since the last check.
-*/
+ * What the tests wrote to console.error and console.warn, and the warnings Node
+ * emitted, since the last check.
+ */
 const written: string[] = [];
 
 function recordConsole(method: 'error' | 'warn'): void {
@@ -25,10 +25,10 @@ process.on('warning', (warning) => {
 });
 
 /**
-Fails the test that wrote a warning, or the test file when a warning came
-outside any test. A try/catch in the code under test cannot hide it, since the
-check runs after the test.
-*/
+ * Fails the test that wrote a warning, or the test file when a warning came
+ * outside any test. A try/catch in the code under test cannot hide it, since
+ * the check runs after the test.
+ */
 function failOnWarnings(): void {
   if (written.length === 0) {
     return;

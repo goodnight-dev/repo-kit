@@ -23,27 +23,17 @@ import { foundAtRoot } from '../stacks.ts';
 import { isSeeded, templatePaths, templatesFor } from '../templates.ts';
 import type { Terminal } from '../terminal.ts';
 
-/**
-What `init` is asked to do.
-*/
+/** What `init` is asked to do. */
 export interface InitOptions {
-  /**
-  The stacks given as a flag, which take the place of the recorded ones.
-  */
+  /** The stacks given as a flag, which take the place of the recorded ones. */
   readonly stacks: readonly Stack[] | undefined;
-  /**
-  Values given as flags, which take the place of the recorded ones.
-  */
+  /** Values given as flags, which take the place of the recorded ones. */
   readonly values: Values;
-  /**
-  Go ahead without asking first.
-  */
+  /** Go ahead without asking first. */
   readonly yes: boolean;
 }
 
-/**
-What `init` found to do, before it does any of it.
-*/
+/** What `init` found to do, before it does any of it. */
 type Plan =
   | { readonly kind: 'done'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string }
@@ -56,28 +46,23 @@ type Plan =
     };
 
 /**
-What `init` does with one template's file: write it where it is missing,
-record it where it matches the template, or keep it as it is where it differs.
-A seeded file the repository has is its own, whatever its text, so `init`
-records it as it is. Each is recorded with the template's text (ADR 0010).
-*/
+ * What `init` does with one template's file: write it where it is missing,
+ * record it where it matches the template, or keep it as it is where it
+ * differs. A seeded file the repository has is its own, whatever its text, so
+ * `init` records it as it is. Each is recorded with the template's text (ADR
+ * 0010).
+ */
 interface Step {
   readonly file: string;
   readonly kind: 'keep' | 'own' | 'record' | 'write';
-  /**
-  The template's text, rendered with the repository's values.
-  */
+  /** The template's text, rendered with the repository's values. */
   readonly text: string;
 }
 
-/**
-The question `init` asks before it writes.
-*/
+/** The question `init` asks before it writes. */
 const question = 'Go ahead? [y/N] ';
 
-/**
-What `init` did with each file, in words.
-*/
+/** What `init` did with each file, in words. */
 const outcomes: Readonly<Record<Step['kind'], (file: string) => string>> = {
   keep: (file) => `Kept ${file}, which differs from its template.`,
   own: (file) =>
@@ -86,9 +71,7 @@ const outcomes: Readonly<Record<Step['kind'], (file: string) => string>> = {
   write: (file) => `Wrote ${file}.`,
 };
 
-/**
-Each step as `init` lists it before it asks.
-*/
+/** Each step as `init` lists it before it asks. */
 const intents: Readonly<Record<Step['kind'], string>> = {
   keep: 'differs from its template, so init keeps it as it is',
   own: "seeded, so init records it as the repository's own",
@@ -97,12 +80,12 @@ const intents: Readonly<Record<Step['kind'], string>> = {
 };
 
 /**
-Writes each template whose file is missing, with the parts for the
-repository's stacks, keeps each file the repository already has, and records
-them all and the stacks in the manifest. A copy the manifest already records
-stays as it is. Unless `--yes` says to go ahead, it lists what it will do and
-asks first, and without a terminal to ask at, it writes nothing.
-*/
+ * Writes each template whose file is missing, with the parts for the
+ * repository's stacks, keeps each file the repository already has, and records
+ * them all and the stacks in the manifest. A copy the manifest already records
+ * stays as it is. Unless `--yes` says to go ahead, it lists what it will do and
+ * asks first, and without a terminal to ask at, it writes nothing.
+ */
 export async function init(
   options: InitOptions,
   context: Context,
@@ -135,9 +118,9 @@ export async function init(
 }
 
 /**
-Writes the missing files, records every file and the stacks, and says what
-happened to each file, and what stacks it found.
-*/
+ * Writes the missing files, records every file and the stacks, and says what
+ * happened to each file, and what stacks it found.
+ */
 function carryOut(
   plan: Extract<Plan, { readonly kind: 'planned' }>,
   context: Context,
@@ -168,17 +151,15 @@ function carryOut(
   }
 }
 
-/**
-Whether an answer agrees: y or yes, in any case.
-*/
+/** Whether an answer agrees: y or yes, in any case. */
 function isYes(answer: string): boolean {
   return /^\s*y(?:es)?\s*$/iv.test(answer);
 }
 
 /**
-What `init` will do with each file, which it lists before it asks, after the
-stacks it found, if it looked for them.
-*/
+ * What `init` will do with each file, which it lists before it asks, after the
+ * stacks it found, if it looked for them.
+ */
 function listing({
   stacks,
   steps,
@@ -191,9 +172,9 @@ function listing({
 }
 
 /**
-What `init` will do with each template the manifest does not record yet, or
-why it does nothing.
-*/
+ * What `init` will do with each template the manifest does not record yet, or
+ * why it does nothing.
+ */
 function planOf(options: InitOptions, context: Context): Plan {
   const read = readManifest(context.root);
   if (read.kind === 'invalid') {
@@ -225,9 +206,7 @@ function planOf(options: InitOptions, context: Context): Plan {
   return { kind: 'planned', manifest, stacks, steps, values: resolved.values };
 }
 
-/**
-What to do with a template's file, given the text the template renders to.
-*/
+/** What to do with a template's file, given the text its template renders. */
 function stepFor(file: string, text: string, root: string): Step {
   const target = path.join(root, file);
   if (!existsSync(target)) {

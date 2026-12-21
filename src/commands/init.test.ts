@@ -46,23 +46,23 @@ const dependabotFile = '.github/dependabot.yml';
 const question = 'Go ahead? [y/N] ';
 
 /**
-What init says before it asks about the stacks it found, in the tests'
-repositories, which have no file at their root that shows a stack.
-*/
+ * What init says before it asks about the stacks it found, in the tests'
+ * repositories, which have no file at their root that shows a stack.
+ */
 const noStacksListed =
   "init found no stacks at the repository's root. Pass --stacks to name them instead.\n";
 
 /**
-What init says as it goes about the stacks it found, in the same
-repositories.
-*/
+ * What init says as it goes about the stacks it found, in the same
+ * repositories.
+ */
 const noStacksFound = "Found no stacks at the repository's root.\n";
 
 /**
-init's command line with the code owners and the address for conduct reports,
-which nothing in a repository gives, and the repository, which the tests'
-repositories have no origin remote to give.
-*/
+ * init's command line with the code owners and the address for conduct reports,
+ * which nothing in a repository gives, and the repository, which the tests'
+ * repositories have no origin remote to give.
+ */
 const initArguments: readonly string[] = [
   'init',
   '--codeowners',
@@ -74,10 +74,10 @@ const initArguments: readonly string[] = [
 ];
 
 /**
-The values the tests' repositories give: the code owners, the address for
-conduct reports, and the repository on init's command line, the name that the
-repository gives, git's user.name, and the year.
-*/
+ * The values the tests' repositories give: the code owners, the address for
+ * conduct reports, and the repository on init's command line, the name that the
+ * repository gives, git's user.name, and the year.
+ */
 const testValues: Values = {
   codeowners,
   conduct,
@@ -88,9 +88,9 @@ const testValues: Values = {
 };
 
 /**
-What init prints before it asks, in a repository without stacks where every
-file is missing but the ones named, which it says what it does with.
-*/
+ * What init prints before it asks, in a repository without stacks where every
+ * file is missing but the ones named, which it says what it does with.
+ */
 function listing(intents: Readonly<Record<string, string>> = {}): string {
   const lines = templatePaths.map(
     (file) =>
@@ -100,9 +100,9 @@ function listing(intents: Readonly<Record<string, string>> = {}): string {
 }
 
 /**
-What init prints as it goes, in a repository without stacks where every file
-is missing but the ones named, which it says what it did with.
-*/
+ * What init prints as it goes, in a repository without stacks where every file
+ * is missing but the ones named, which it says what it did with.
+ */
 function outcomes(lines: Readonly<Record<string, string>> = {}): string {
   const files = templatePaths.map(
     (file) => `${lines[file] ?? `Wrote ${file}.`}\n`,
@@ -111,9 +111,9 @@ function outcomes(lines: Readonly<Record<string, string>> = {}): string {
 }
 
 /**
-Each template, as it renders with the values given, for a repository that
-records no stacks, as the tests' repositories record none.
-*/
+ * Each template, as it renders with the values given, for a repository that
+ * records no stacks, as the tests' repositories record none.
+ */
 function rendered(values: Values = testValues): Record<string, string> {
   return Object.fromEntries(
     templatePaths.map((file) => [
@@ -123,18 +123,14 @@ function rendered(values: Values = testValues): Record<string, string> {
   );
 }
 
-/**
-A repository whose git configuration names the tests' holder.
-*/
+/** A repository whose git configuration names the tests' holder. */
 function repository(): string {
   const root = temporaryRepository();
   git(root, 'config', 'user.name', holder);
   return root;
 }
 
-/**
-The text of each template's file in a repository.
-*/
+/** The text of each template's file in a repository. */
 function textsOf(root: string): Record<string, string> {
   return Object.fromEntries(
     templatePaths.map((file) => [file, readText(root, file)]),

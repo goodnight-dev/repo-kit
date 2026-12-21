@@ -38,34 +38,28 @@ const readmeFile = 'README.md';
 const securityFile = 'SECURITY.md';
 
 /**
-The link to private vulnerability reporting that the security policy writes
-for ada/engine, the tests' repository on GitHub, in a paragraph of its own.
-*/
+ * The link to private vulnerability reporting that the security policy writes
+ * for ada/engine, the tests' repository on GitHub, in a paragraph of its own.
+ */
 const reportingLink =
   '\n\n[Report a vulnerability](https://github.com/ada/engine/security/advisories/new)\n\n';
 
 /**
-The title and the CI badge that the README writes for ada/engine, the tests'
-repository on GitHub, each in a paragraph of its own.
-*/
+ * The title and the CI badge that the README writes for ada/engine, the tests'
+ * repository on GitHub, each in a paragraph of its own.
+ */
 const readmeHead =
   '# engine\n\n[![CI](https://github.com/ada/engine/actions/workflows/ci.yml/badge.svg)](https://github.com/ada/engine/actions/workflows/ci.yml)\n\n';
 
-/**
-The values the tests' repositories give: git's user.name, and the year.
-*/
+/** The values the tests' repositories give: git's user.name, and the year. */
 const testValues: Values = { holder, year: testYear };
 
-/**
-The license, as the template renders it with a repository's values.
-*/
+/** The license, as the template renders it with a repository's values. */
 function license(values: Values = testValues): string {
   return render(readTemplate(licenseFile), values);
 }
 
-/**
-A repository whose git configuration names the tests' holder.
-*/
+/** A repository whose git configuration names the tests' holder. */
 function repository(): string {
   const root = temporaryRepository();
   git(root, 'config', 'user.name', holder);

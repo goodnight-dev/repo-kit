@@ -7,90 +7,66 @@ import type { Values } from './placeholders.ts';
 import type { Stack } from './stacks.ts';
 import { isStack, sortedStacks } from './stacks.ts';
 
-/**
-Where the manifest lives, from the repository's root.
-*/
+/** Where the manifest lives, from the repository's root. */
 export const manifestPath = '.repo-kit/manifest.json';
 
 /**
-The version of the manifest's format. A change that an earlier release could
-not read raises it.
-*/
+ * The version of the manifest's format. A change that an earlier release could
+ * not read raises it.
+ */
 const formatVersion = 1;
 
-/**
-What the manifest records about one copy.
-*/
+/** What the manifest records about one copy. */
 export interface Copy {
-  /**
-  The git blob id of the text repo-kit wrote.
-  */
+  /** The git blob id of the text repo-kit wrote. */
   readonly blob: string;
-  /**
-  Why the repository's copy differs from its template on purpose.
-  */
+  /** Why the repository's copy differs from its template on purpose. */
   readonly reason?: string;
-  /**
-  The template the copy came from: its path under `templates/`.
-  */
+  /** The template the copy came from: its path under `templates/`. */
   readonly template: string;
 }
 
 /**
-What repo-kit records in a repository: the values and the stacks it renders
-the templates with, and each copy it wrote.
-*/
+ * What repo-kit records in a repository: the values and the stacks it renders
+ * the templates with, and each copy it wrote.
+ */
 export interface Manifest {
-  /**
-  The copies, by their path from the repository's root.
-  */
+  /** The copies, by their path from the repository's root. */
   readonly files: Readonly<Record<string, Copy>>;
-  /**
-  The repository's stacks, which select the parts of a template that apply.
-  */
+  /** The repository's stacks, which select the template parts that apply. */
   readonly stacks: readonly Stack[];
-  /**
-  The values the templates are rendered with.
-  */
+  /** The values the templates are rendered with. */
   readonly values: Values;
 }
 
-/**
-A manifest read from its text, or what is wrong with the text.
-*/
+/** A manifest read from its text, or what is wrong with the text. */
 export type Parsed =
   | { readonly kind: 'invalid'; readonly message: string }
   | { readonly kind: 'read'; readonly manifest: Manifest };
 
-/**
-A repository's manifest, read from disk.
-*/
+/** A repository's manifest, read from disk. */
 export type Read = Parsed | { readonly kind: 'missing' };
 
-/**
-A git blob id: 40 hexadecimal digits in lowercase.
-*/
+/** A git blob id: 40 hexadecimal digits in lowercase. */
 const blobPattern = /^[\da-f]{40}$/v;
 
 const indent = '  ';
 
 /**
-How deep each object of the manifest sits: the manifest itself, its sections,
-and each copy's entry inside `files`.
-*/
+ * How deep each object of the manifest sits: the manifest itself, its sections,
+ * and each copy's entry inside `files`.
+ */
 const nesting = { copy: 2, manifest: 0, section: 1 } as const;
 
-/**
-A manifest that records nothing yet.
-*/
+/** A manifest that records nothing yet. */
 export const emptyManifest: Manifest = { files: {}, stacks: [], values: {} };
 
 /**
-The text of a manifest, in the layout Prettier prints JSON in, so a
-repository's formatter leaves it as written: two spaces of indent, objects
-expanded, the stacks on one line, and a final newline. Values, stacks, and
-copies are sorted by name and path, and each stack is listed once.
-*/
+ * The text of a manifest, in the layout Prettier prints JSON in, so a
+ * repository's formatter leaves it as written: two spaces of indent, objects
+ * expanded, the stacks on one line, and a final newline. Values, stacks, and
+ * copies are sorted by name and path, and each stack is listed once.
+ */
 export function formatManifest(manifest: Manifest): string {
   const values = Object.entries(manifest.values)
     .toSorted(byKey)
@@ -114,9 +90,9 @@ export function formatManifest(manifest: Manifest): string {
 }
 
 /**
-A manifest from its text. The text is JSON in any layout, with the keys that
-`formatManifest` writes.
-*/
+ * A manifest from its text. The text is JSON in any layout, with the keys that
+ * `formatManifest` writes.
+ */
 export function parseManifest(text: string): Parsed {
   let value: unknown;
   try {
@@ -150,9 +126,7 @@ export function parseManifest(text: string): Parsed {
     : { kind: 'read', manifest: { files, stacks, values } };
 }
 
-/**
-The repository's manifest, if it has one.
-*/
+/** The repository's manifest, if it has one. */
 export function readManifest(root: string): Read {
   const file = path.join(root, manifestPath);
   return existsSync(file)
@@ -160,9 +134,7 @@ export function readManifest(root: string): Read {
     : { kind: 'missing' };
 }
 
-/**
-Writes the repository's manifest, and the folder that holds it.
-*/
+/** Writes the repository's manifest, and the folder that holds it. */
 export function writeManifest(root: string, manifest: Manifest): void {
   const file = path.join(root, manifestPath);
   mkdirSync(path.dirname(file), { recursive: true });
@@ -189,9 +161,7 @@ function isStringRecord(value: unknown): value is Values {
   );
 }
 
-/**
-One copy's entry, or what is wrong with it.
-*/
+/** One copy's entry, or what is wrong with it. */
 function parseCopy(file: string, value: unknown): Copy | string {
   if (!isRecord(value)) {
     return `records "${file}" as something other than an object`;
@@ -216,9 +186,7 @@ function parseCopy(file: string, value: unknown): Copy | string {
   return { blob, reason, template };
 }
 
-/**
-The copies, by path, or what is wrong with them.
-*/
+/** The copies, by path, or what is wrong with them. */
 function parseFiles(value: unknown): Readonly<Record<string, Copy>> | string {
   if (!isRecord(value)) {
     return 'needs "files", an object';
@@ -234,9 +202,7 @@ function parseFiles(value: unknown): Readonly<Record<string, Copy>> | string {
   return files;
 }
 
-/**
-The stacks, or what is wrong with them.
-*/
+/** The stacks, or what is wrong with them. */
 function parseStacks(value: unknown): readonly Stack[] | string {
   if (!isStringArray(value)) {
     return 'needs "stacks", a list of strings';
@@ -259,9 +225,9 @@ function printCopy(copy: Copy): string {
 }
 
 /**
-An object, with its keys and its values already printed, in the layout
-Prettier prints: each key on a line of its own, and `{}` when it is empty.
-*/
+ * An object, with its keys and its values already printed, in the layout
+ * Prettier prints: each key on a line of its own, and `{}` when it is empty.
+ */
 function printObject(
   entries: readonly (readonly [string, string])[],
   depth: number,
@@ -277,9 +243,9 @@ function printObject(
 }
 
 /**
-The first key of an object that is not one of the keys it may hold, so that a
-misspelled key fails instead of being ignored.
-*/
+ * The first key of an object that is not one of the keys it may hold, so that a
+ * misspelled key fails instead of being ignored.
+ */
 function unknownKey(
   value: JsonObject,
   keys: readonly string[],
@@ -287,9 +253,7 @@ function unknownKey(
   return Object.keys(value).find((key) => !keys.includes(key));
 }
 
-/**
-What is wrong with the version of the format, if anything.
-*/
+/** What is wrong with the version of the format, if anything. */
 function versionProblem(version: unknown): string | undefined {
   if (version === formatVersion) {
     return undefined;

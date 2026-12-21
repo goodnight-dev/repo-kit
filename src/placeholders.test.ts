@@ -15,9 +15,9 @@ import { temporaryRepository, testYear } from './testing.ts';
 const actionsExpression = '${{ github.ref }}';
 
 /**
-Where the values are resolved, with the tests' year. No test here resolves the
-copyright holder, which would ask git for user.name.
-*/
+ * Where the values are resolved, with the tests' year. No test here resolves
+ * the copyright holder, which would ask git for user.name.
+ */
 const context: Context = {
   output: {
     stderr: vi.fn<(text: string) => void>(),
@@ -27,9 +27,7 @@ const context: Context = {
   year: testYear,
 };
 
-/**
-A placeholder by its name, which the test knows is one.
-*/
+/** A placeholder by its name, which the test knows is one. */
 function placeholderNamed(name: string): Placeholder {
   const found = placeholders[name];
   if (found === undefined) {

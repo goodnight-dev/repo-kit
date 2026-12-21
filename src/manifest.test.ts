@@ -14,15 +14,13 @@ import {
 } from './manifest.ts';
 import { readText, temporaryRepository, writeText } from './testing.ts';
 
-/**
-A git blob id, as the manifest records one.
-*/
+/** A git blob id, as the manifest records one. */
 const blob = '1b0b656a889e9d912fe6588c3b878a4800a2e0a8';
 
 /**
-A manifest with every part filled in: values, stacks, and copies, one of
-them different from its template for a reason.
-*/
+ * A manifest with every part filled in: values, stacks, and copies, one of
+ * them different from its template for a reason.
+ */
 const manifest: Manifest = {
   // Out of order, as a hand-edited manifest can be. Copies are sorted by path,
   // and values by name, when the manifest is written.
