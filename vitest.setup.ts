@@ -7,13 +7,16 @@ emitted, since the last check.
 */
 const written: string[] = [];
 
-for (const method of ['error', 'warn'] as const) {
+function recordConsole(method: 'error' | 'warn'): void {
   /* eslint-disable-next-line no-console -- The method records what a test
      writes, so the test fails instead of printing a warning nobody reads. */
   console[method] = (...data: readonly unknown[]): void => {
     written.push(`console.${method}: ${format(...data)}`);
   };
 }
+
+recordConsole('error');
+recordConsole('warn');
 
 // Node's own warnings, such as a deprecation, reach stderr without passing
 // through the console a test file sees, so they are caught as events.
