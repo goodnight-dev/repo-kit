@@ -233,7 +233,13 @@ braces, such as `{holder}` in the license, as
 [ADR 0009](docs/decisions/0009-placeholder-spelling.md) records. A
 value never sits in text that a formatter rewraps, and a test renders
 each template with the shortest and the longest values, for every set
-of stacks, and runs Prettier on the result.
+of stacks, and runs Prettier on the result. Prettier runs at this
+repository's settings, at its defaults, at the widths that the
+EditorConfig template sets, and, for YAML, at its defaults with prose
+wrapped, since a repository may format its copy at any of them. A YAML
+value that fits on its key's line within 80 columns holds at all of
+them, and so does a Markdown link definition that fits on one line
+within 70.
 
 Lines that only some repositories need, such as Dependabot's entry for
 npm, are a part for the stacks that need them, as

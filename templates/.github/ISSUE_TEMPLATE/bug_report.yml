@@ -19,7 +19,7 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: What you did, starting from a state that someone else can set up.
+      description: What you did, starting from a state someone else can set up.
       placeholder: |
         1. ...
         2. ...
@@ -34,10 +34,10 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: The operating system, and the runtime or browser, with their versions.
+      description: The operating system and runtime or browser, with versions.
   - type: textarea
     id: output
     attributes:
       label: Output
-      description: Any logs or output. It is shown as code, so it needs no backticks.
+      description: Any logs or output, shown as code, so it needs no backticks.
       render: text
