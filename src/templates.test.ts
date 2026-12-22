@@ -1,4 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { Options } from 'prettier';
 import { format, getFileInfo, resolveConfig } from 'prettier';
 import { describe, expect, it } from 'vitest';
 
@@ -15,12 +18,43 @@ import {
 } from './templates.ts';
 
 /**
+ * A template that Prettier formats, with the layout that this repository's
+ * Prettier config gives its copy, and the one that the EditorConfig template
+ * gives it alone.
+ */
+interface Formatted {
+  readonly editorConfig: Layout;
+  readonly own: Layout;
+  readonly templatePath: string;
+}
+
+/**
+ * Prettier's options that lay out Markdown and YAML, which a repository may
+ * set: the width, how prose wraps, the indentation, and the line endings.
+ */
+type Layout = Readonly<
+  Pick<
+    Options,
+    'endOfLine' | 'printWidth' | 'proseWrap' | 'tabWidth' | 'useTabs'
+  >
+>;
+
+/**
  * A text that a template's parts select, and the stacks that select it, in
  * words.
  */
 interface Selection {
   readonly stacks: string;
   readonly text: string;
+}
+
+/**
+ * A layout that a repository's Prettier may give a copy, and the words that
+ * name it.
+ */
+interface Setting {
+  readonly options: Layout;
+  readonly setting: string;
 }
 
 const dependabotFile = '.github/dependabot.yml';
@@ -72,6 +106,15 @@ const quoteStyles = [
 ] as const;
 
 /**
+ * Prettier's defaults with prose wrapped, as a repository may format YAML: a
+ * value that does not fit on its key's line moves to a line of its own.
+ */
+const wrappedProse: Setting = {
+  options: { proseWrap: 'always' },
+  setting: "Prettier's defaults with prose wrapped",
+};
+
+/**
  * Every set of stacks a repository can record, from none to all seven: each set
  * of the stacks before one, without it and with it, for each stack in turn. The
  * smaller sets come first, so a text is named by the fewest stacks that select
@@ -106,6 +149,54 @@ function ecosystems(text: string): readonly string[] {
 }
 
 /**
+ * The template at the path, with Prettier's options for its copy, if Prettier
+ * has a parser for the copy's path, or else nothing. The options of the
+ * EditorConfig template come from the folder, which holds that template.
+ */
+async function formattedTemplate(
+  templatePath: string,
+  directory: string,
+): Promise<readonly Formatted[]> {
+  const file = path.join(root, templatePath);
+  const { inferredParser } = await getFileInfo(file);
+  if (inferredParser === null) {
+    return [];
+  }
+  const editorConfig = await resolveConfig(path.join(directory, templatePath), {
+    editorconfig: true,
+  });
+  const own = await resolveConfig(file);
+  return [{ editorConfig: editorConfig ?? {}, own: own ?? {}, templatePath }];
+}
+
+/**
+ * The templates that Prettier formats, with Prettier's options for each copy:
+ * this repository's, and those that the EditorConfig template gives a
+ * repository with no Prettier config. Prettier reads those in a temporary
+ * folder that holds the EditorConfig template and an empty Prettier config,
+ * which stops the search for one in the folders above.
+ */
+async function formattedTemplates(): Promise<readonly Formatted[]> {
+  const directory = mkdtempSync(path.join(tmpdir(), 'repo-kit-'));
+  try {
+    writeFileSync(
+      path.join(directory, '.editorconfig'),
+      readTemplate('.editorconfig'),
+    );
+    writeFileSync(path.join(directory, '.prettierrc.json'), '{}\n');
+    const found = await Promise.all(
+      templatePaths.map(
+        async (templatePath) =>
+          await formattedTemplate(templatePath, directory),
+      ),
+    );
+    return found.flat();
+  } finally {
+    rmSync(directory, { force: true, recursive: true });
+  }
+}
+
+/**
  * Each text that a template's parts select from every set of stacks, with the
  * first set that selects it. A template without parts selects one text, for any
  * stacks.
@@ -129,16 +220,25 @@ function selections(templatePath: string): readonly Selection[] {
 }
 
 /**
- * The templates that Prettier formats: those it has a parser for, by the path
- * of the copy.
+ * The settings that a repository's Prettier may format the template's copy
+ * with: this repository's, Prettier's defaults, and the widths that the
+ * EditorConfig template sets, with prose as it is written; and, for YAML,
+ * Prettier's defaults with prose wrapped.
  */
-const parsed = await Promise.all(
-  templatePaths.map(async (templatePath) => {
-    const { inferredParser } = await getFileInfo(path.join(root, templatePath));
-    return inferredParser === null ? [] : [templatePath];
-  }),
-);
-const formatted = parsed.flat();
+function settingsFor({
+  editorConfig,
+  own,
+  templatePath,
+}: Formatted): readonly Setting[] {
+  const settings: readonly Setting[] = [
+    { options: own, setting: "this repository's settings" },
+    { options: {}, setting: "Prettier's defaults" },
+    { options: editorConfig, setting: "the EditorConfig template's widths" },
+  ];
+  return templatePath.endsWith('.yml') ? [...settings, wrappedProse] : settings;
+}
+
+const formatted = await formattedTemplates();
 
 describe('templates', () => {
   it.each(templatePaths)('%s uses only known placeholders', (templatePath) => {
@@ -197,24 +297,36 @@ describe('templates', () => {
   });
 
   it('formats at least one template with Prettier', () => {
-    expect(formatted).toContain('CODE_OF_CONDUCT.md');
+    expect(formatted.map(({ templatePath }) => templatePath)).toContain(
+      'CODE_OF_CONDUCT.md',
+    );
   });
 
   // A copy that the repository's formatter rewrites would read as edited, so
   // every value sits where its length cannot change the layout, and every set
-  // of stacks selects parts that leave it as Prettier prints it.
-  describe.each(formatted)('%s, rendered', (templatePath) => {
-    const cases = selections(templatePath).flatMap((selection) =>
-      quoteStyles.map((style) => ({ ...selection, ...style })),
+  // of stacks selects parts that leave it as Prettier prints it. That holds at
+  // each setting a repository may format it with: this repository's, Prettier's
+  // defaults, and the widths that the EditorConfig template sets, with prose as
+  // it is written; and, for YAML, at Prettier's defaults with prose wrapped,
+  // where only a value that fits on its key's line within 80 columns stays.
+  describe.each(formatted)('$templatePath, rendered', (template) => {
+    const styles = settingsFor(template).flatMap((setting) =>
+      quoteStyles.map((style) => ({ ...setting, ...style })),
+    );
+    const cases = selections(template.templatePath).flatMap((selection) =>
+      styles.map((style) => ({ ...selection, ...style })),
     );
 
+    it('takes a width from the EditorConfig template', () => {
+      expect(template.editorConfig).toHaveProperty('printWidth');
+    });
+
     describe.each(cases)(
-      'for $stacks, with $quotes quotes',
-      ({ singleQuote, text: selected }) => {
+      'for $stacks, with $quotes quotes, at $setting',
+      ({ options, singleQuote, text: selected }) => {
         it.each(samples)('is left as it is by Prettier', async (values) => {
-          const file = path.join(root, templatePath);
+          const file = path.join(root, template.templatePath);
           const text = render(selected, values);
-          const options = await resolveConfig(file);
 
           await expect(
             format(text, { ...options, filepath: file, singleQuote }),
