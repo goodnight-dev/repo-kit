@@ -216,9 +216,9 @@ describe('templates', () => {
           const text = render(selected, values);
           const options = await resolveConfig(file);
 
-          expect(
-            await format(text, { ...options, filepath: file, singleQuote }),
-          ).toBe(text);
+          await expect(
+            format(text, { ...options, filepath: file, singleQuote }),
+          ).resolves.toBe(text);
         });
       },
     );
