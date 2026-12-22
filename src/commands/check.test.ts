@@ -216,10 +216,10 @@ describe('repo-kit check', () => {
     );
   });
 
-  it('fails without a manifest, and says how to start one', async () => {
+  it('fails without a manifest, and names init and audit', async () => {
     expect(await capture(['check'], temporaryRepository())).toStrictEqual({
       code: exitCode.failure,
-      stderr: `repo-kit: no manifest at ${manifestPath}. repo-kit init starts one.\n`,
+      stderr: `repo-kit: no manifest at ${manifestPath}. repo-kit init starts one, and repo-kit audit compares the repository with the templates without one.\n`,
       stdout: '',
     });
   });
@@ -249,18 +249,21 @@ describe('repo-kit check', () => {
   it.each([
     [['LICENSE'], 'check takes no files'],
     [['--force'], '--force applies only to add'],
-    [['--year', '2026'], '--year applies only to add and init'],
-    [['--codeowners', '@ada'], '--codeowners applies only to add and init'],
+    [['--year', '2026'], '--year applies only to add, audit, and init'],
+    [
+      ['--codeowners', '@ada'],
+      '--codeowners applies only to add, audit, and init',
+    ],
     [
       ['--conduct', 'conduct@example.com'],
-      '--conduct applies only to add and init',
+      '--conduct applies only to add, audit, and init',
     ],
-    [['--name', 'engine'], '--name applies only to add and init'],
+    [['--name', 'engine'], '--name applies only to add, audit, and init'],
     [
       ['--repository', 'ada/engine'],
-      '--repository applies only to add and init',
+      '--repository applies only to add, audit, and init',
     ],
-    [['--stacks', 'node'], '--stacks applies only to add and init'],
+    [['--stacks', 'node'], '--stacks applies only to add, audit, and init'],
     [['--yes'], '--yes applies only to init'],
   ])('rejects check %j as a usage error', async (argv, message) => {
     const result = await capture(['check', ...argv], temporaryRepository());
