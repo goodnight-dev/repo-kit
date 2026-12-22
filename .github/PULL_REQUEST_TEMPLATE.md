@@ -1,4 +1,5 @@
 <!-- Title: a Conventional Commits header, such as "feat(cli): add the check command". -->
+<!-- Write each paragraph and list item on one line, and let the page wrap it: GitHub shows every line break in a description. -->
 
 Closes #
 
