@@ -25,6 +25,7 @@ catalog:
   '@vitest/eslint-plugin': 1.6.28
   eslint: 10.17.0
   eslint-config-prettier: 10.2.0
+  eslint-plugin-functional: 10.0.1
   eslint-plugin-package-json: 1.15.1
   eslint-plugin-perfectionist: 5.14.0
   eslint-plugin-pnpm: 1.9.1

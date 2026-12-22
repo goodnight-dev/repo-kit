@@ -241,7 +241,7 @@ export async function run(
     return audit(command.options, context);
   }
   if (command.kind === 'init') {
-    return init(command.options, context, environment.terminal);
+    return await init(command.options, context, environment.terminal);
   }
   return command.kind === 'add'
     ? add(command.options, context)

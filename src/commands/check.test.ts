@@ -25,6 +25,15 @@ const ownLicense = 'A license of the repository’s own.\n';
 
 const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
 
+/** The copy that the repository's manifest records at a path. */
+function copyOf(root: string, file: string): Copy {
+  const copy = manifestOf(root).files[file];
+  if (copy === undefined) {
+    throw new Error(`The test repository did not record ${file}.`);
+  }
+  return copy;
+}
+
 /** The repository's manifest, which the test has written. */
 function manifestOf(root: string): Manifest {
   const read = readManifest(root);
@@ -100,10 +109,7 @@ describe('repo-kit check', () => {
 
   it('passes an edited copy with a recorded reason', async () => {
     const root = await repository();
-    const written = manifestOf(root).files['LICENSE'];
-    if (written === undefined) {
-      throw new Error('The test repository did not record LICENSE.');
-    }
+    const written = copyOf(root, 'LICENSE');
     const reason = 'Licensed under Apache 2.0.';
     writeText(root, 'LICENSE', ownLicense);
     record(root, 'LICENSE', { ...written, reason });

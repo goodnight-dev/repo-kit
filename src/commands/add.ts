@@ -38,6 +38,14 @@ export interface AddOptions {
  * What `add` does with one file, decided before anything is written: write the
  * template, record a file that already matches it, or refuse.
  */
+interface Rendered {
+  readonly file: string;
+  /** The copy the manifest records at the file's path, if any. */
+  readonly recorded: Copy | undefined;
+  /** The text the file's template renders to. */
+  readonly text: string;
+}
+
 interface Step {
   readonly kind: 'record' | 'refuse' | 'write';
   readonly message: string;
@@ -73,10 +81,10 @@ export function add(options: AddOptions, context: Context): number {
   }
   const plans = templates.map(({ file, template }) => {
     const text = render(template, resolved.values);
-    const step = decide(file, text, manifest.files[file], {
-      ...context,
-      force: options.force,
-    });
+    const step = decide(
+      { file, recorded: manifest.files[file], text },
+      { ...context, force: options.force },
+    );
     return { file, step, text };
   });
   const refused = plans.filter((plan) => plan.step.kind === 'refuse');
@@ -114,9 +122,7 @@ export function add(options: AddOptions, context: Context): number {
  * earlier version of its template, unless `--force` says otherwise.
  */
 function decide(
-  file: string,
-  text: string,
-  recorded: Copy | undefined,
+  { file, recorded, text }: Rendered,
   context: Context & { readonly force: boolean },
 ): Step {
   const target = path.join(context.root, file);

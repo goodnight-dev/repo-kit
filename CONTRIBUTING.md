@@ -148,6 +148,11 @@ linters point them out:
   review keeps the prefix.
 - **Complexity:** a function's cyclomatic complexity stays at 10 or
   below, its blocks nest at most 3 deep, and its callbacks at most 4.
+- **Parameters:** a function takes at most three. One that needs more
+  takes an options object, which names each argument where it is
+  called.
+- **TODOs:** a TODO or a FIXME names its issue, as `TODO(#123)`, or
+  the lint fails.
 - **Order:** imports, object keys, and other lists are sorted in
   natural order; `pnpm lint:fix` sorts them. Imports come in groups:
   packages and Node's built-ins, then parent folders, then the same

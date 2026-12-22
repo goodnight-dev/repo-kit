@@ -4,6 +4,7 @@ import json from '@eslint/json';
 import markdown from '@eslint/markdown';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
+import functional from 'eslint-plugin-functional';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
@@ -14,9 +15,12 @@ import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
-// camelCase by default and PascalCase for types. A parameter may start with an
-// underscore when its position matters but its value does not. Names that need
-// quotes, such as the rule names in this file, follow what they name.
+// camelCase by default and PascalCase for types. A module-level constant may
+// also be PascalCase, or UPPER_CASE, the form of a named number, and object keys
+// and type properties may also be UPPER_CASE or snake_case, as data formats name
+// them. A parameter may start with an underscore when its position matters but
+// its value does not. Names that need quotes, such as the rule names in this
+// file, follow what they name.
 const namingConvention = [
   { format: ['camelCase'], selector: 'default' },
   { format: ['PascalCase'], selector: 'typeLike' },
@@ -25,6 +29,15 @@ const namingConvention = [
     format: ['camelCase'],
     leadingUnderscore: 'allow',
     selector: 'parameter',
+  },
+  {
+    format: ['camelCase', 'PascalCase', 'UPPER_CASE'],
+    modifiers: ['const', 'global'],
+    selector: 'variable',
+  },
+  {
+    format: ['camelCase', 'UPPER_CASE', 'snake_case'],
+    selector: ['objectLiteralProperty', 'typeProperty'],
   },
   {
     // An empty list skips the format check.
@@ -83,15 +96,12 @@ const config: Config[] = defineConfig(
       // off, and stricter options for some that they turn on.
       '@typescript-eslint/class-methods-use-this': 'error',
       '@typescript-eslint/consistent-return': 'error',
-      // An object or array literal is never asserted to a type. Annotated, or
-      // checked with `satisfies`, a missing or extra property is a type error.
+      // Nothing is asserted to a type but with `as const`. An annotation,
+      // `satisfies`, or a type guard proves a type instead, so a missing or
+      // extra property is a type error.
       '@typescript-eslint/consistent-type-assertions': [
         'error',
-        {
-          arrayLiteralTypeAssertions: 'never',
-          assertionStyle: 'as',
-          objectLiteralTypeAssertions: 'never',
-        },
+        { assertionStyle: 'never' },
       ],
       '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
@@ -107,12 +117,19 @@ const config: Config[] = defineConfig(
           allowTypedFunctionExpressions: false,
         },
       ],
+      // A function takes at most three parameters. One that needs more takes
+      // an options object, which names each argument where it is called.
+      '@typescript-eslint/max-params': ['error', { max: 3 }],
       '@typescript-eslint/method-signature-style': 'error',
       '@typescript-eslint/naming-convention': ['error', ...namingConvention],
-      // A thenable that is not a Promise is awaited or handled too.
+      // `String()` of a value typed `unknown` can print `[object Object]`.
+      '@typescript-eslint/no-base-to-string': ['error', { checkUnknown: true }],
+      // A thenable that is not a Promise is awaited or handled too. `void`
+      // does not count as handling one, since it gives no reason: a promise
+      // left to run takes an override that says why.
       '@typescript-eslint/no-floating-promises': [
         'error',
-        { checkThenables: true },
+        { checkThenables: true, ignoreVoid: false },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-loop-func': 'error',
@@ -123,7 +140,12 @@ const config: Config[] = defineConfig(
         'error',
         { enforceConst: true, ignore: [-1, 0, 1] },
       ],
-      '@typescript-eslint/no-shadow': 'error',
+      // A name never hides another, one declared further down an outer scope
+      // included, and a type never takes the name of a value in scope.
+      '@typescript-eslint/no-shadow': [
+        'error',
+        { hoist: 'all', ignoreTypeValueShadow: false },
+      ],
       // A boolean is never compared with true or false, a nullable one
       // included. strict-boolean-expressions keeps a nullable boolean out of
       // a condition, so there it takes a default: `flag ?? false`.
@@ -133,6 +155,12 @@ const config: Config[] = defineConfig(
           allowComparingNullableBooleansToFalse: false,
           allowComparingNullableBooleansToTrue: false,
         },
+      ],
+      // A type guard called on a value whose type already settles it is a
+      // condition that never changes.
+      '@typescript-eslint/no-unnecessary-condition': [
+        'error',
+        { checkTypePredicates: true },
       ],
       '@typescript-eslint/no-unnecessary-qualifier': 'error',
       // `as const` on a literal whose type is already that literal goes too.
@@ -173,7 +201,12 @@ const config: Config[] = defineConfig(
         { ignoreInferredTypes: true },
       ],
       '@typescript-eslint/promise-function-async': 'error',
-      '@typescript-eslint/require-array-sort-compare': 'error',
+      // unicorn/require-array-sort-compare checks the same calls, on arrays of
+      // every type.
+      '@typescript-eslint/require-array-sort-compare': 'off',
+      // A returned promise is awaited, so the function that returns it stays
+      // in the stack trace of an error.
+      '@typescript-eslint/return-await': ['error', 'always'],
       // Conditions are booleans: no truthiness of strings, numbers, or
       // nullable objects, where `0`, `''`, and `undefined` collapse together.
       '@typescript-eslint/strict-boolean-expressions': [
@@ -194,7 +227,7 @@ const config: Config[] = defineConfig(
     },
   },
   {
-    // Core rules that eslint:recommended leaves off.
+    // Core rules that `eslint:recommended` leaves off.
     files: ['**/*.ts'],
     rules: {
       // A setter has a getter, in type declarations too.
@@ -278,11 +311,8 @@ const config: Config[] = defineConfig(
       'no-useless-concat': 'error',
       'no-useless-rename': 'error',
       'no-useless-return': 'error',
-      // Work-in-progress markers keep the lint red until they are resolved.
-      'no-warning-comments': [
-        'error',
-        { location: 'anywhere', terms: ['todo', 'fixme'] },
-      ],
+      // It also rejects `TODO(#123)`, which expiring-todo-comments allows.
+      'no-warning-comments': 'off',
       'object-shorthand': 'error',
       'operator-assignment': 'error',
       // A callback is an arrow function, even one that uses `this`.
@@ -348,10 +378,13 @@ const config: Config[] = defineConfig(
       'regexp/no-useless-flag': 'error',
       'regexp/optimal-lookaround-quantifier': 'error',
 
-      // A name keeps the capitals its owner gives it, such as GitHub. A word
-      // all in lowercase stays as written, since a comment that says git means
-      // the command.
-      'unicorn/comment-content': ['error', { checkUniformCase: false }],
+      // A name keeps the capitals its owner gives it, such as GitHub or HTML,
+      // and a name that means code goes in backticks. `git` stays as written,
+      // since in these comments it means the command.
+      'unicorn/comment-content': [
+        'error',
+        { replacements: { [String.raw`\bgit\b`]: false } },
+      ],
       // Each kind of function takes one syntax: a declaration when it is named
       // or exported, an arrow function everywhere else. Without options the
       // rule checks nothing.
@@ -367,6 +400,12 @@ const config: Config[] = defineConfig(
           reassignedVariables: 'arrow-function',
           typedVariables: 'arrow-function',
         },
+      ],
+      // A TODO or a FIXME names its issue, as `TODO(#123)`; without one, it
+      // fails.
+      'unicorn/expiring-todo-comments': [
+        'error',
+        { allowWarningComments: false, ignore: [String.raw`\(#\d+\)`] },
       ],
       // unicorn's `all` config swaps core logical-assignment-operators for
       // this rule, which wraps it and takes the same options. The core rule
@@ -411,6 +450,10 @@ const config: Config[] = defineConfig(
       // Prettier decides that, so a longer name could switch a function from
       // one form to the other.
       'unicorn/consistent-arrow-return-style': 'off',
+      // It orders a class's members otherwise than perfectionist/sort-classes,
+      // so a class that mixes static, private, and public members could not
+      // pass both.
+      'unicorn/consistent-class-member-order': 'off',
       // It holds every identifier to one pattern. The naming convention above
       // has a format for each kind of name.
       'unicorn/id-match': 'off',
@@ -437,23 +480,86 @@ const config: Config[] = defineConfig(
     },
   },
   {
-    // Vitest's recommended rules, plus rules that keep a focused or skipped
-    // test from passing CI unnoticed.
+    // Every type a module declares is read-only all the way down, so a
+    // function cannot change what it was given, even deep inside an object.
+    files: ['**/*.ts'],
+    plugins: { functional },
+    rules: {
+      'functional/type-declaration-immutability': [
+        'error',
+        {
+          rules: [
+            {
+              comparator: 'AtLeast',
+              identifiers: '.+',
+              immutability: 'ReadonlyDeep',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Vitest's recommended rules, the rules outside them that make an
+    // assertion exact or keep a test free of branches, and rules that keep a
+    // focused or skipped test from passing CI unnoticed. The rest of Vitest's
+    // rules are left off: those for layout and titles, those that need a list
+    // to restrict, and those that contradict another rule or the explicit
+    // imports.
     extends: [vitest.configs.recommended],
     files: ['**/*.test.ts'],
     rules: {
+      'vitest/consistent-each-for': 'error',
+      'vitest/consistent-test-filename': 'error',
       'vitest/consistent-test-it': [
         'error',
         { fn: 'it', withinDescribe: 'it' },
       ],
+      'vitest/consistent-vitest-vi': 'error',
       // A test has to assert something. TypeScript checks the tests, so
       // expectTypeOf() asserts too.
       'vitest/expect-expect': [
         'error',
         { assertFunctionNames: ['assert', 'expect', 'expectTypeOf'] },
       ],
+      'vitest/hoisted-apis-on-top': 'error',
+      'vitest/max-nested-describe': 'error',
+      'vitest/no-alias-methods': 'error',
+      'vitest/no-conditional-in-test': 'error',
+      'vitest/no-conditional-tests': 'error',
       'vitest/no-disabled-tests': 'error',
-      'vitest/no-focused-tests': 'error',
+      'vitest/no-duplicate-hooks': 'error',
+      // The commit hook fails on a `.only` instead of deleting it.
+      'vitest/no-focused-tests': ['error', { fixable: false }],
+      'vitest/no-large-snapshots': 'error',
+      'vitest/no-test-prefixes': 'error',
+      'vitest/no-test-return-statement': 'error',
+      'vitest/prefer-called-with': 'error',
+      'vitest/prefer-comparison-matcher': 'error',
+      'vitest/prefer-equality-matcher': 'error',
+      'vitest/prefer-expect-type-of': 'error',
+      'vitest/prefer-hooks-in-order': 'error',
+      'vitest/prefer-hooks-on-top': 'error',
+      'vitest/prefer-import-in-mock': 'error',
+      'vitest/prefer-importing-vitest-globals': 'error',
+      'vitest/prefer-mock-promise-shorthand': 'error',
+      'vitest/prefer-mock-return-shorthand': 'error',
+      'vitest/prefer-snapshot-hint': 'error',
+      'vitest/prefer-spy-on': 'error',
+      'vitest/prefer-strict-boolean-matchers': 'error',
+      'vitest/prefer-strict-equal': 'error',
+      'vitest/prefer-to-be': 'error',
+      'vitest/prefer-to-be-object': 'error',
+      'vitest/prefer-to-contain': 'error',
+      'vitest/prefer-to-have-been-called-times': 'error',
+      'vitest/prefer-to-have-length': 'error',
+      'vitest/prefer-todo': 'error',
+      'vitest/prefer-vi-mocked': 'error',
+      'vitest/require-awaited-expect-poll': 'error',
+      'vitest/require-mock-type-parameters': 'error',
+      'vitest/require-to-throw-message': 'error',
+      'vitest/unbound-method': 'error',
+      'vitest/warn-todo': 'error',
     },
   },
   {
@@ -524,6 +630,10 @@ const config: Config[] = defineConfig(
     files: ['**/*.md'],
     language: 'markdown/gfm',
     rules: {
+      // GitHub renders the Markdown without raw HTML, and each table row has
+      // the cells of its header.
+      'markdown/no-html': 'error',
+      'markdown/table-column-count': 'error',
       // GitHub looks for its community files by these uppercase names.
       'unicorn/filename-case': [
         'error',
@@ -551,7 +661,7 @@ const config: Config[] = defineConfig(
       // from growing a second statement outside its body.
       curly: ['error', 'all'],
       // eslint-config-prettier turns this off too, since by default it also
-      // indents templates that Prettier formats, such as html ones. With the
+      // indents templates that Prettier formats, such as `html` ones. With the
       // options that its README gives, it leaves those to Prettier.
       'unicorn/template-indent': [
         'error',

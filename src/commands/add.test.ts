@@ -237,12 +237,17 @@ describe('repo-kit add', () => {
   it.each([
     [
       'a file it did not write',
-      false,
+      emptyManifest,
       'already exists and differs from its template',
     ],
     [
       'an edited or kept copy',
-      true,
+      {
+        ...emptyManifest,
+        files: {
+          [licenseFile]: { blob: blobId(license()), template: licenseFile },
+        },
+      },
       'differs from its template and from the text repo-kit recorded for it',
     ],
   ])(
@@ -251,14 +256,7 @@ describe('repo-kit add', () => {
       const root = repository();
       const edited = 'A license of the repository’s own.\n';
       writeText(root, 'LICENSE', edited);
-      if (recorded) {
-        writeManifest(root, {
-          ...emptyManifest,
-          files: {
-            [licenseFile]: { blob: blobId(license()), template: licenseFile },
-          },
-        });
-      }
+      writeManifest(root, recorded);
       const manifest = readManifest(root);
 
       expect(
