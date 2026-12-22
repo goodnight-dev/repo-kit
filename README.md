@@ -156,6 +156,62 @@ says why it keeps its own. To keep a deliberate difference, add a
 }
 ```
 
+## Staying in step
+
+`check` compares each copy with the templates of the release that runs
+it, so a repository pins an exact version of repo-kit and runs `check`
+with that version in CI. A new release then changes nothing until a
+pull request moves the repository to it.
+
+CI runs `check` in a job that has checked out the repository and set
+up Node.js 24 or later. In a repository with a `package.json`, install
+repo-kit as a development dependency, recorded at its exact version:
+
+```sh
+npm install --save-dev --save-exact @goodnight-dev/repo-kit
+```
+
+Add a script that runs `check`:
+
+```json
+{
+  "scripts": {
+    "check:copies": "repo-kit check"
+  }
+}
+```
+
+and run the script in CI after the install:
+
+```yaml
+- run: npm ci
+- run: npm run check:copies
+```
+
+A script runs the command that the install put in `node_modules`, and
+fails when the install is missing. Without the install,
+`npx @goodnight-dev/repo-kit check` would download the newest release,
+and `npx repo-kit check` would look up a different package, the one
+that npm has under the name `repo-kit`.
+
+A repository without a `package.json` names the version in the `npx`
+call:
+
+```yaml
+- run: npx --yes @goodnight-dev/repo-kit@<version> check
+```
+
+`<version>` is the release that ran `init`;
+`npx @goodnight-dev/repo-kit --version` prints the newest.
+
+To move to a newer release, change the version in a pull request, and
+take the new templates in the same pull request: `check` reports each
+unedited copy whose template the release changed as behind its
+template, `add <file>` brings in the new text, and `init`, run again,
+brings in any template the release adds. Dependabot's npm entry
+proposes each new release of a development dependency; a version in a
+workflow's `run` line changes by hand.
+
 ## Development
 
 Requires Node.js 24 or later and pnpm 12, pinned in `package.json`.
