@@ -4,6 +4,8 @@ import packageJson from '../package.json' with { type: 'json' };
 
 import type { AddOptions } from './commands/add.ts';
 import { add } from './commands/add.ts';
+import type { AuditOptions } from './commands/audit.ts';
+import { audit } from './commands/audit.ts';
 import { check } from './commands/check.ts';
 import type { InitOptions } from './commands/init.ts';
 import { init } from './commands/init.ts';
@@ -26,6 +28,8 @@ and reports when they drift.
 Commands:
   add <file>...  Write each template named, and record it in
                  .repo-kit/manifest.json.
+  audit          Report how each file compares with its template, and write
+                 nothing.
   check          Report whether each recorded copy matches its template.
   init           Write each template that is missing, keep each file the
                  repository already has, and record them all in
@@ -46,10 +50,10 @@ Templates:
   LICENSE                                     synced
   README.md                                   seeded
   SECURITY.md                                 seeded
-check compares a synced copy with its template. A seeded copy is the
-repository's own once written, so check only looks for it.
+check and audit compare a synced copy with its template. A seeded copy is
+the repository's own once written, so they only look for it.
 
-Options for add and init:
+Options for add, audit, and init:
   --codeowners <owners>      The code owners of every path, such as
                              "@user @org/team". Default: the recorded value.
   --conduct <email>          The address for conduct reports, such as
@@ -95,6 +99,7 @@ export interface Environment {
 /** What the arguments ask for. */
 type Command =
   | { readonly kind: 'add'; readonly options: AddOptions }
+  | { readonly kind: 'audit'; readonly options: AuditOptions }
   | { readonly kind: 'check' }
   | { readonly kind: 'help' }
   | { readonly kind: 'init'; readonly options: InitOptions }
@@ -103,7 +108,7 @@ type Command =
   | { readonly kind: 'version' };
 
 /** A command that a repository runs, as its name. */
-type CommandName = 'add' | 'check' | 'init';
+type CommandName = 'add' | 'audit' | 'check' | 'init';
 
 /** The options as parseArgs returns them. */
 interface Flags {
@@ -125,6 +130,18 @@ type Given =
   | { readonly kind: 'given'; readonly values: Values }
   | { readonly kind: 'invalid'; readonly message: string };
 
+/**
+ * The values and the stacks that flags give, or why a flag cannot give its
+ * part.
+ */
+type GivenOptions =
+  | {
+      readonly kind: 'given';
+      readonly stacks: readonly Stack[] | undefined;
+      readonly values: Values;
+    }
+  | { readonly kind: 'invalid'; readonly message: string };
+
 /** The stacks that `--stacks` gives, if given, or why it cannot give them. */
 type GivenStacks =
   | { readonly kind: 'given'; readonly stacks: readonly Stack[] | undefined }
@@ -144,14 +161,14 @@ type OptionName =
 
 /** The commands that take each option. */
 const commandsTaking: Readonly<Record<OptionName, readonly CommandName[]>> = {
-  codeowners: ['add', 'init'],
-  conduct: ['add', 'init'],
+  codeowners: ['add', 'audit', 'init'],
+  conduct: ['add', 'audit', 'init'],
   force: ['add'],
-  holder: ['add', 'init'],
-  name: ['add', 'init'],
-  repository: ['add', 'init'],
-  stacks: ['add', 'init'],
-  year: ['add', 'init'],
+  holder: ['add', 'audit', 'init'],
+  name: ['add', 'audit', 'init'],
+  repository: ['add', 'audit', 'init'],
+  stacks: ['add', 'audit', 'init'],
+  year: ['add', 'audit', 'init'],
   yes: ['init'],
 };
 
@@ -166,6 +183,9 @@ const optionNames: readonly OptionName[] = [
   'year',
   'yes',
 ];
+
+/** Names joined with a comma and a final "and": add, audit, and init. */
+const conjunction = new Intl.ListFormat('en', { type: 'conjunction' });
 
 /** The stacks, as a choice of one, for a message that names them all. */
 const stackChoice = new Intl.ListFormat('en', { type: 'disjunction' }).format(
@@ -217,6 +237,9 @@ export async function run(
     return exitCode.success;
   }
   const context = contextOf(output, environment);
+  if (command.kind === 'audit') {
+    return audit(command.options, context);
+  }
   if (command.kind === 'init') {
     return init(command.options, context, environment.terminal);
   }
@@ -237,23 +260,35 @@ function addCommand(files: readonly string[], flags: Flags): Command {
   if (misplaced !== undefined) {
     return misplaced;
   }
-  const given = givenValues(flags);
-  if (given.kind === 'invalid') {
-    return given;
+  const given = givenOptions(flags);
+  return given.kind === 'invalid'
+    ? given
+    : {
+        kind: 'add',
+        options: {
+          force: flags.force ?? false,
+          paths: [...new Set(files)],
+          stacks: given.stacks,
+          values: given.values,
+        },
+      };
+}
+
+function auditCommand(files: readonly string[], flags: Flags): Command {
+  if (files.length > 0) {
+    return invalid('audit takes no files');
   }
-  const stacks = givenStacks(flags.stacks);
-  if (stacks.kind === 'invalid') {
-    return stacks;
+  const misplaced = misplacedOption('audit', flags);
+  if (misplaced !== undefined) {
+    return misplaced;
   }
-  return {
-    kind: 'add',
-    options: {
-      force: flags.force ?? false,
-      paths: [...new Set(files)],
-      stacks: stacks.stacks,
-      values: given.values,
-    },
-  };
+  const given = givenOptions(flags);
+  return given.kind === 'invalid'
+    ? given
+    : {
+        kind: 'audit',
+        options: { stacks: given.stacks, values: given.values },
+      };
 }
 
 function checkCommand(files: readonly string[], flags: Flags): Command {
@@ -273,6 +308,9 @@ function commandOf(positionals: readonly string[], flags: Flags): Command {
   switch (name) {
     case 'add': {
       return addCommand(files, flags);
+    }
+    case 'audit': {
+      return auditCommand(files, flags);
     }
     case 'check': {
       return checkCommand(files, flags);
@@ -322,6 +360,18 @@ function givenMatching(
         kind: 'invalid',
         message: `--${name} needs ${form.words}, not "${text}"`,
       };
+}
+
+/** The values and the stacks that the flags give, or why one cannot. */
+function givenOptions(flags: Flags): GivenOptions {
+  const given = givenValues(flags);
+  if (given.kind === 'invalid') {
+    return given;
+  }
+  const stacks = givenStacks(flags.stacks);
+  return stacks.kind === 'invalid'
+    ? stacks
+    : { kind: 'given', stacks: stacks.stacks, values: given.values };
 }
 
 /**
@@ -420,22 +470,17 @@ function initCommand(files: readonly string[], flags: Flags): Command {
   if (misplaced !== undefined) {
     return misplaced;
   }
-  const given = givenValues(flags);
-  if (given.kind === 'invalid') {
-    return given;
-  }
-  const stacks = givenStacks(flags.stacks);
-  if (stacks.kind === 'invalid') {
-    return stacks;
-  }
-  return {
-    kind: 'init',
-    options: {
-      stacks: stacks.stacks,
-      values: given.values,
-      yes: flags.yes ?? false,
-    },
-  };
+  const given = givenOptions(flags);
+  return given.kind === 'invalid'
+    ? given
+    : {
+        kind: 'init',
+        options: {
+          stacks: given.stacks,
+          values: given.values,
+          yes: flags.yes ?? false,
+        },
+      };
 }
 
 function invalid(message: string): Command {
@@ -464,7 +509,7 @@ function misplacedOption(
   return option === undefined
     ? undefined
     : invalid(
-        `--${option} applies only to ${commandsTaking[option].join(' and ')}`,
+        `--${option} applies only to ${conjunction.format(commandsTaking[option])}`,
       );
 }
 

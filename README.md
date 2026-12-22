@@ -11,26 +11,40 @@ ones nobody has edited.
 
 ## Status
 
-Early development. `init`, `add`, and `check` work with fourteen
-templates: the license, the code of conduct, the contributing guide,
-the security policy, the README, the EditorConfig, `.gitattributes`,
-Dependabot's settings, and the GitHub files, which are CODEOWNERS, the
-three issue forms with their `config.yml`, and the pull request
-template. `add` and `check` came in 0.1.0, the first release with
-commands, `init` and `.gitattributes` in 0.2.0, the GitHub files in
-0.3.0, the contributing guide and the security policy in 0.5.0, the
-README in 0.6.0, and Dependabot's settings and the stacks in 0.7.0;
-version 0.0.0 on npm only holds the package's name.
+Early development. `init`, `add`, `audit`, and `check` work with
+fourteen templates: the license, the code of conduct, the contributing
+guide, the security policy, the README, the EditorConfig,
+`.gitattributes`, Dependabot's settings, and the GitHub files, which
+are CODEOWNERS, the three issue forms with their `config.yml`, and the
+pull request template. `add` and `check` came in 0.1.0, the first
+release with commands, `init` and `.gitattributes` in 0.2.0, the
+GitHub files in 0.3.0, the contributing guide and the security policy
+in 0.5.0, the README in 0.6.0, Dependabot's settings and the stacks in
+0.7.0, and `audit` in 0.9.0; version 0.0.0 on npm only holds the
+package's name.
 
 ## Usage
 
-Run repo-kit in a git repository. It writes at the root of the work
+Run repo-kit in a git repository. It works at the root of the work
 tree, wherever in it it starts.
 
 ```sh
+npx @goodnight-dev/repo-kit audit
 npx @goodnight-dev/repo-kit init
 npx @goodnight-dev/repo-kit check
 ```
+
+`audit` compares the repository with every template and writes
+nothing, so it needs neither a manifest nor a clone to throw away. It
+reports each file as `check` would once `init` had recorded it:
+current, missing, different from its template, or, for a seeded file,
+the repository's own; a copy the manifest records gets the line that
+`check` gives it. It takes the same values and stacks as `init`, and a
+file whose template needs a value that nothing gives, such as the code
+owners, is not compared: its line names the flag that gives the value.
+It exits with 1 when a file falls short of its template. A release
+that adds a template changes what `audit` reports, so CI runs `check`,
+which compares only the copies a repository has recorded.
 
 `init` writes each template whose file is missing, keeps each file the
 repository already has, and records them all in
@@ -38,18 +52,15 @@ repository already has, and records them all in
 lists what it will do and asks first. `--yes` goes ahead without
 asking; without a terminal to ask at, as in CI, `init` writes nothing
 unless it has the flag. Run again, it brings in only the templates the
-manifest does not record, such as one that a newer release adds. In a
-clone of another repository,
-`init --yes --codeowners <owners> --conduct <email>` and then `check`
-show how that repository differs from the templates.
+manifest does not record, such as one that a newer release adds.
 
 Some templates take values. The license takes the year and the
-copyright holder: `--year` and `--holder` give them to `init` and
-`add`, and without the flags, repo-kit takes the manifest's recorded
-values, or else the current year and git's `user.name`. The security
-policy takes the repository on GitHub, as `owner/name`, for its link
-to private vulnerability reporting: `--repository` gives it, and
-without the flag, repo-kit takes the recorded value, or else the
+copyright holder: `--year` and `--holder` give them to `init`, `add`,
+and `audit`, and without the flags, repo-kit takes the manifest's
+recorded values, or else the current year and git's `user.name`. The
+security policy takes the repository on GitHub, as `owner/name`, for
+its link to private vulnerability reporting: `--repository` gives it,
+and without the flag, repo-kit takes the recorded value, or else the
 repository that an `origin` remote on github.com names, in any of
 git's URL forms. The README takes the repository as well, for its CI
 badge, and the repository's name, for its title: `--name` gives it,
@@ -71,15 +82,16 @@ are seven stacks, each found by what sits at the repository's root:
 `package.json`, `perl` by `cpanfile`, `python` by `pyproject.toml`,
 `react` by a `package.json` that names `react` in its `dependencies`,
 `devDependencies`, or `peerDependencies`, and `typescript` by
-`tsconfig.json`. `--stacks` gives them to `init` and `add`, as in
-`--stacks node,go`, and without the flag, repo-kit takes the recorded
-stacks, or else, when it writes a template that has parts, the stacks
-it finds, which it names. An empty list in the manifest, which every
-manifest written before 0.7.0 holds, counts as none recorded. repo-kit
-searches only the root: a repository whose code sits in subfolders
-names its stacks with the flag, and keeps its own Dependabot settings,
-since each entry of the template looks at the root. `check` compares a
-copy with its template for the recorded stacks, and never searches.
+`tsconfig.json`. `--stacks` gives them to `init`, `add`, and `audit`,
+as in `--stacks node,go`, and without the flag, repo-kit takes the
+recorded stacks, or else, when it writes a template that has parts,
+the stacks it finds, which it names. An empty list in the manifest,
+which every manifest written before 0.7.0 holds, counts as none
+recorded. repo-kit searches only the root: a repository whose code
+sits in subfolders names its stacks with the flag, and keeps its own
+Dependabot settings, since each entry of the template looks at the
+root. `check` compares a copy with its template for the recorded
+stacks, and never searches.
 
 Each template is synced or seeded, and `repo-kit --help` lists which.
 A synced copy follows its template, and `check` compares the two. A
