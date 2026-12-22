@@ -13,11 +13,21 @@ import {
   resolveValues,
 } from '../placeholders.ts';
 import type { Report } from '../report.ts';
-import { compareCopy, lookFor, writeReports } from '../report.ts';
+import {
+  compareCopy,
+  lookFor,
+  markdownInPlace,
+  writeReports,
+} from '../report.ts';
 import type { Stack } from '../stacks.ts';
 import { foundAtRoot } from '../stacks.ts';
 import type { TemplatesFor } from '../templates.ts';
-import { isSeeded, templatePaths, templatesFor } from '../templates.ts';
+import {
+  isSeeded,
+  markdownInPlaceOf,
+  templatePaths,
+  templatesFor,
+} from '../templates.ts';
 
 /** What `audit` is asked to compare with. */
 export interface AuditOptions {
@@ -72,9 +82,10 @@ export function audit(options: AuditOptions, context: Context): number {
 /**
  * Compares a file with its template as `init` would record it: a missing file
  * is missing, and a synced file that differs from its template is different,
- * with no reason recorded. A seeded file is only looked for. A synced file is
- * not compared when its template needs a value that nothing gives, and its line
- * names the flag that gives it.
+ * with no reason recorded. A missing form's line names the Markdown template
+ * that the repository keeps in its place, if it has one. A seeded file is only
+ * looked for. A synced file is not compared when its template needs a value
+ * that nothing gives, and its line names the flag that gives it.
  */
 function compareFile(
   { file, template }: Unrecorded,
@@ -86,7 +97,15 @@ function compareFile(
   }
   const target = path.join(context.root, file);
   if (!existsSync(target)) {
-    return { failing: true, file, text: 'missing' };
+    const markdown = markdownInPlaceOf(file, context.root);
+    return {
+      failing: true,
+      file,
+      text:
+        markdown === undefined
+          ? 'missing'
+          : `missing, ${markdownInPlace(markdown)}`,
+    };
   }
   const resolved = resolveValues(placeholderNames(template), given, context);
   if (resolved.kind === 'missing') {

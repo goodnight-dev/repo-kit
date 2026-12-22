@@ -54,6 +54,15 @@ asking; without a terminal to ask at, as in CI, `init` writes nothing
 unless it has the flag. Run again, it brings in only the templates the
 manifest does not record, such as one that a newer release adds.
 
+GitHub also reads issue templates written in Markdown. Where a form is
+missing and its folder, `.github/ISSUE_TEMPLATE/`, has a Markdown
+template of the same name, such as `bug_report.md` for
+`bug_report.yml`, `init` leaves the form out and records nothing for
+it, so the template chooser does not list the same template twice.
+`audit` names the Markdown template in the form's line, and still
+counts the form as falling short. To take the form, remove the
+Markdown template and run `add` with the form's path.
+
 Some templates take values. The license takes the year and the
 copyright holder: `--year` and `--holder` give them to `init`, `add`,
 and `audit`, and without the flags, repo-kit takes the manifest's
