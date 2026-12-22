@@ -519,66 +519,68 @@ const config: Config[] = defineConfig(
     },
   },
   {
-    // Vitest's recommended rules, the rules outside them that make an
-    // assertion exact or keep a test free of branches, and rules that keep a
-    // focused or skipped test from passing CI unnoticed. The rest of Vitest's
-    // rules are left off: those for layout and titles, those that need a list
-    // to restrict, and those that contradict another rule or the explicit
-    // imports.
-    extends: [vitest.configs.recommended],
+    // Every rule of Vitest's plugin that is not deprecated, at error, read from
+    // the plugin itself, so a rule that an update adds comes on with it. Its
+    // `all` config sets its rules to warnings, turns five of them off, and
+    // leaves two out. The block after this one turns off the rules that do not
+    // fit, each with its reason, and gives the rest their options.
+    files: ['**/*.test.ts'],
+    plugins: { vitest },
+    rules: Object.fromEntries(
+      Object.entries(vitest.rules)
+        .filter(([, rule]) => (rule.meta?.deprecated ?? false) === false)
+        .map(([name]) => [`vitest/${name}`, 'error']),
+    ),
+  },
+  {
     files: ['**/*.test.ts'],
     rules: {
-      'vitest/consistent-each-for': 'error',
-      'vitest/consistent-test-filename': 'error',
+      // One test function everywhere: `it`, inside a `describe` or not.
       'vitest/consistent-test-it': [
         'error',
         { fn: 'it', withinDescribe: 'it' },
       ],
-      'vitest/consistent-vitest-vi': 'error',
       // A test has to assert something. TypeScript checks the tests, so
       // expectTypeOf() asserts too.
       'vitest/expect-expect': [
         'error',
         { assertFunctionNames: ['assert', 'expect', 'expectTypeOf'] },
       ],
-      'vitest/hoisted-apis-on-top': 'error',
-      'vitest/max-nested-describe': 'error',
-      'vitest/no-alias-methods': 'error',
-      'vitest/no-conditional-in-test': 'error',
-      'vitest/no-conditional-tests': 'error',
-      'vitest/no-disabled-tests': 'error',
-      'vitest/no-duplicate-hooks': 'error',
+      // It caps the `expect` calls in one test at five, where a test that runs
+      // a command checks its exit code, its output, and the files it leaves,
+      // each with a call of its own.
+      'vitest/max-expects': 'off',
       // The commit hook fails on a `.only` instead of deleting it.
       'vitest/no-focused-tests': ['error', { fixable: false }],
-      'vitest/no-large-snapshots': 'error',
-      'vitest/no-test-prefixes': 'error',
-      'vitest/no-test-return-statement': 'error',
-      'vitest/prefer-called-with': 'error',
-      'vitest/prefer-comparison-matcher': 'error',
-      'vitest/prefer-equality-matcher': 'error',
-      'vitest/prefer-expect-type-of': 'error',
-      'vitest/prefer-hooks-in-order': 'error',
-      'vitest/prefer-hooks-on-top': 'error',
-      'vitest/prefer-import-in-mock': 'error',
-      'vitest/prefer-importing-vitest-globals': 'error',
-      'vitest/prefer-mock-promise-shorthand': 'error',
-      'vitest/prefer-mock-return-shorthand': 'error',
-      'vitest/prefer-snapshot-hint': 'error',
-      'vitest/prefer-spy-on': 'error',
-      'vitest/prefer-strict-boolean-matchers': 'error',
-      'vitest/prefer-strict-equal': 'error',
-      'vitest/prefer-to-be': 'error',
-      'vitest/prefer-to-be-object': 'error',
-      'vitest/prefer-to-contain': 'error',
-      'vitest/prefer-to-have-been-called-times': 'error',
-      'vitest/prefer-to-have-length': 'error',
-      'vitest/prefer-todo': 'error',
-      'vitest/prefer-vi-mocked': 'error',
-      'vitest/require-awaited-expect-poll': 'error',
-      'vitest/require-mock-type-parameters': 'error',
-      'vitest/require-to-throw-message': 'error',
-      'vitest/unbound-method': 'error',
-      'vitest/warn-todo': 'error',
+      // Every test imports `describe`, `it`, `expect`, and `vi` from `vitest`,
+      // as `prefer-importing-vitest-globals` asks; this asks the opposite.
+      'vitest/no-importing-vitest-globals': 'off',
+      // Each bans the matchers or `vi` methods it is given, and none is banned.
+      'vitest/no-restricted-matchers': 'off',
+      'vitest/no-restricted-vi-methods': 'off',
+      // It runs the other padding rules at once, and they come back on after
+      // eslint-config-prettier, below, so it would report each of their
+      // findings again.
+      'vitest/padding-around-all': 'off',
+      // It asks for `toHaveBeenCalledOnce()`, where `prefer-called-times` asks
+      // for `toHaveBeenCalledTimes(1)`, which takes the same form for any
+      // count. `prefer-called-times` stays on.
+      'vitest/prefer-called-once': 'off',
+      // It asks for `describe(blobId, …)` in place of `describe('blobId', …)`,
+      // which reads the same.
+      'vitest/prefer-describe-function-title': 'off',
+      // It asks each test to say how many assertions it makes, where the
+      // Vitest config's `expect.requireAssertions` fails any test that makes
+      // none.
+      'vitest/prefer-expect-assertions': 'off',
+      // They ask for `toBeFalsy()` and `toBeTruthy()`, where
+      // `prefer-strict-boolean-matchers` asks for `toBe(false)` and
+      // `toBe(true)`, which also fail on a value that is only falsy or truthy.
+      'vitest/prefer-to-be-falsy': 'off',
+      'vitest/prefer-to-be-truthy': 'off',
+      // It asks each test for a timeout of its own, where Vitest's default
+      // timeout covers them all.
+      'vitest/require-test-timeout': 'off',
     },
   },
   {
@@ -691,6 +693,22 @@ const config: Config[] = defineConfig(
           tags: ['dedent', 'outdent', 'sql', 'styled'],
         },
       ],
+    },
+  },
+  {
+    // eslint-config-prettier turns off every Vitest padding rule too. These ask
+    // only for a blank line between two statements, which Prettier keeps, and
+    // never for one at the start or end of a block, which Prettier removes, so
+    // the two cannot disagree.
+    files: ['**/*.test.ts'],
+    rules: {
+      'vitest/padding-around-after-all-blocks': 'error',
+      'vitest/padding-around-after-each-blocks': 'error',
+      'vitest/padding-around-before-all-blocks': 'error',
+      'vitest/padding-around-before-each-blocks': 'error',
+      'vitest/padding-around-describe-blocks': 'error',
+      'vitest/padding-around-expect-groups': 'error',
+      'vitest/padding-around-test-blocks': 'error',
     },
   },
 );
