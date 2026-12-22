@@ -104,6 +104,14 @@ export function lookFor(file: string, root: string): Report {
 }
 
 /**
+ * Names the Markdown template that a repository keeps in place of a form, by
+ * its file name, since it sits in the form's folder.
+ */
+export function markdownInPlace(markdown: string): string {
+  return `with ${path.posix.basename(markdown)}, a Markdown template, in its place`;
+}
+
+/**
  * Writes each report, sorted by path, and returns the exit code: success when
  * no file falls short, or else failure, after a line on standard error that
  * counts the files, in the words that `shortfall` gives for the count.

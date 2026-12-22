@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { hasParts, selectParts } from './parts.ts';
@@ -62,6 +62,12 @@ export const templatePaths: readonly string[] = templates.map(
   ({ file }) => file,
 );
 
+/** The folder of the issue forms, where GitHub also reads Markdown templates. */
+const issueTemplateFolder = '.github/ISSUE_TEMPLATE';
+
+/** The template chooser's config, which sits with the forms but is none. */
+const chooserConfig = `${issueTemplateFolder}/config.yml`;
+
 /** Whether a template is seeded: written once, then the repository's own. */
 export function isSeeded(templatePath: string): boolean {
   return templates.some(
@@ -72,6 +78,32 @@ export function isSeeded(templatePath: string): boolean {
 /** Whether a path names a template. */
 export function isTemplatePath(file: string): boolean {
   return templatePaths.includes(file);
+}
+
+/**
+ * The Markdown issue template that a repository keeps in place of a form, by
+ * its path, if the form's file is missing and the form's folder has a Markdown
+ * template of the same name, such as `bug_report.md` for `bug_report.yml`.
+ * GitHub lists both kinds in its template chooser, so the form beside it would
+ * list the same template twice.
+ */
+export function markdownInPlaceOf(
+  templatePath: string,
+  root: string,
+): string | undefined {
+  const { dir: folder, ext: extension, name } = path.posix.parse(templatePath);
+  if (
+    folder !== issueTemplateFolder ||
+    extension !== '.yml' ||
+    templatePath === chooserConfig
+  ) {
+    return undefined;
+  }
+  const markdown = `${folder}/${name}.md`;
+  return !existsSync(path.join(root, templatePath)) &&
+    existsSync(path.join(root, markdown))
+    ? markdown
+    : undefined;
 }
 
 /**

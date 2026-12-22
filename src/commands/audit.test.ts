@@ -25,6 +25,11 @@ const holder = 'Ada Lovelace';
 
 const dependabotFile = '.github/dependabot.yml';
 
+const bugReportFile = '.github/ISSUE_TEMPLATE/bug_report.yml';
+
+/** A Markdown issue template that a repository may keep in place of a form. */
+const markdownBugReportFile = '.github/ISSUE_TEMPLATE/bug_report.md';
+
 /**
  * The flags that give the two values nothing in a repository gives: the code
  * owners and the address for conduct reports.
@@ -169,6 +174,20 @@ describe('repo-kit audit', () => {
       'CODE_OF_CONDUCT.md: not compared: nothing gives the address for conduct reports. Pass --conduct <email>.\n',
     );
     expect(result.stdout).toContain('LICENSE: current\n');
+  });
+
+  it("names a Markdown template of the same name in a missing form's line", async () => {
+    const root = repository();
+    writeText(root, markdownBugReportFile, 'What happened?\n');
+    const result = await capture(['audit', ...valueFlags], root);
+
+    expect(result.code).toBe(exitCode.failure);
+    expect(result.stderr).toBe(
+      'repo-kit: 14 files fall short of the templates.\n',
+    );
+    expect(result.stdout).toContain(
+      `${bugReportFile}: missing, with bug_report.md, a Markdown template, in its place\n.github/ISSUE_TEMPLATE/config.yml: missing\n`,
+    );
   });
 
   it('compares with the parts for the stacks it finds at the root', async () => {

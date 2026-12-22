@@ -43,6 +43,17 @@ const pullRequestTemplate = '.github/PULL_REQUEST_TEMPLATE.md';
 
 const dependabotFile = '.github/dependabot.yml';
 
+const bugReportFile = '.github/ISSUE_TEMPLATE/bug_report.yml';
+
+/** A Markdown issue template that a repository may keep in place of a form. */
+const markdownBugReportFile = '.github/ISSUE_TEMPLATE/bug_report.md';
+
+const markdownBugReport =
+  '---\nname: Bug report\nabout: Report a bug.\n---\n\nWhat happened?\n';
+
+/** How init names the Markdown template in place of the bug report form. */
+const inPlace = 'with bug_report.md, a Markdown template, in its place';
+
 const question = 'Go ahead? [y/N] ';
 
 /**
@@ -88,25 +99,35 @@ const testValues: Values = {
 };
 
 /**
- * What init prints before it asks, in a repository without stacks where every
- * file is missing but the ones named, which it says what it does with.
+ * What init prints before it asks about the files it records, in a repository
+ * without stacks where every file is missing but the ones named, which it says
+ * what it does with, and the ones left out, which it does not record.
  */
-function listing(intents: Readonly<Record<string, string>> = {}): string {
-  const lines = templatePaths.map(
-    (file) =>
-      `  ${file}: ${intents[file] ?? 'missing, so init writes it from its template'}\n`,
-  );
+function listing(
+  intents: Readonly<Record<string, string>> = {},
+  leftOut: readonly string[] = [],
+): string {
+  const lines = templatePaths
+    .filter((file) => !leftOut.includes(file))
+    .map(
+      (file) =>
+        `  ${file}: ${intents[file] ?? 'missing, so init writes it from its template'}\n`,
+    );
   return `${noStacksListed}init will record these files in ${manifestPath}:\n${lines.join('')}`;
 }
 
 /**
- * What init prints as it goes, in a repository without stacks where every file
- * is missing but the ones named, which it says what it did with.
+ * What init prints as it goes about the files it records, in a repository
+ * without stacks where every file is missing but the ones named, which it says
+ * what it did with, and the ones left out, which it does not record.
  */
-function outcomes(lines: Readonly<Record<string, string>> = {}): string {
-  const files = templatePaths.map(
-    (file) => `${lines[file] ?? `Wrote ${file}.`}\n`,
-  );
+function outcomes(
+  lines: Readonly<Record<string, string>> = {},
+  leftOut: readonly string[] = [],
+): string {
+  const files = templatePaths
+    .filter((file) => !leftOut.includes(file))
+    .map((file) => `${lines[file] ?? `Wrote ${file}.`}\n`);
   return `${noStacksFound}${files.join('')}`;
 }
 
@@ -248,6 +269,43 @@ describe('repo-kit init', () => {
       'code',
       exitCode.success,
     );
+  });
+
+  it('leaves out a form that a Markdown template of the same name is in place of', async () => {
+    const root = repository();
+    writeText(root, markdownBugReportFile, markdownBugReport);
+
+    await expect(capture(initArguments, root, 'y')).resolves.toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${listing({}, [bugReportFile])}init will leave out these forms:\n  ${bugReportFile}: missing, ${inPlace}\n${question}${outcomes({}, [bugReportFile])}Left out ${bugReportFile}, ${inPlace}.\n`,
+    });
+    expect(() => readText(root, bugReportFile)).toThrow('ENOENT');
+    expect(readText(root, markdownBugReportFile)).toBe(markdownBugReport);
+    expect(readManifest(root)).not.toHaveProperty([
+      'manifest',
+      'files',
+      bugReportFile,
+    ]);
+    await expect(capture(['check'], root)).resolves.toHaveProperty(
+      'code',
+      exitCode.success,
+    );
+  });
+
+  it('says so and asks nothing when it lacks only forms it leaves out', async () => {
+    const root = repository();
+    writeText(root, markdownBugReportFile, markdownBugReport);
+    await capture([...initArguments, '--yes'], root);
+    const manifest = readManifest(root);
+
+    await expect(capture(['init'], root)).resolves.toStrictEqual({
+      code: exitCode.success,
+      stderr: '',
+      stdout: `${manifestPath} already records every template but the forms that init leaves out:\n  ${bugReportFile}: missing, ${inPlace}\n`,
+    });
+    expect(readManifest(root)).toStrictEqual(manifest);
+    expect(() => readText(root, bugReportFile)).toThrow('ENOENT');
   });
 
   it.each(['yes', ' Y '])('goes ahead on the answer %j', async (answer) => {

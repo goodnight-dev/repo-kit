@@ -13,9 +13,11 @@ import { stackNames } from './stacks.ts';
 import {
   isSeeded,
   isTemplatePath,
+  markdownInPlaceOf,
   readTemplate,
   templatePaths,
 } from './templates.ts';
+import { temporaryRepository, writeText } from './testing.ts';
 
 /**
  * A template that Prettier formats, with the layout that this repository's
@@ -58,6 +60,11 @@ interface Setting {
 }
 
 const dependabotFile = '.github/dependabot.yml';
+
+const bugReportForm = '.github/ISSUE_TEMPLATE/bug_report.yml';
+
+/** A Markdown issue template that a repository may keep in place of a form. */
+const markdownBugReport = '.github/ISSUE_TEMPLATE/bug_report.md';
 
 /** The repository's root, where Prettier finds this repository's config. */
 const root = path.join(import.meta.dirname, '..');
@@ -294,6 +301,37 @@ describe('templates', () => {
       'SECURITY.md',
     ]);
     expect(isSeeded('CHANGELOG.md')).toBe(false);
+  });
+
+  it('names a Markdown template of the same name in place of a missing form', () => {
+    const repository = temporaryRepository();
+    writeText(repository, markdownBugReport, 'What happened?\n');
+
+    expect(markdownInPlaceOf(bugReportForm, repository)).toBe(
+      markdownBugReport,
+    );
+    expect(
+      markdownInPlaceOf('.github/ISSUE_TEMPLATE/task.yml', repository),
+    ).toBeUndefined();
+  });
+
+  it('names no Markdown template in place of a form that is there', () => {
+    const repository = temporaryRepository();
+    writeText(repository, markdownBugReport, 'What happened?\n');
+    writeText(repository, bugReportForm, readTemplate(bugReportForm));
+
+    expect(markdownInPlaceOf(bugReportForm, repository)).toBeUndefined();
+  });
+
+  it('names no Markdown template in place of a file that is no form', () => {
+    const repository = temporaryRepository();
+    writeText(repository, '.github/ISSUE_TEMPLATE/config.md', 'A template.\n');
+    writeText(repository, '.github/dependabot.md', 'Notes.\n');
+
+    expect(
+      markdownInPlaceOf('.github/ISSUE_TEMPLATE/config.yml', repository),
+    ).toBeUndefined();
+    expect(markdownInPlaceOf(dependabotFile, repository)).toBeUndefined();
   });
 
   it('formats at least one template with Prettier', () => {

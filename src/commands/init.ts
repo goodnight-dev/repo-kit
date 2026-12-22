@@ -18,9 +18,15 @@ import {
   render,
   resolveValues,
 } from '../placeholders.ts';
+import { markdownInPlace } from '../report.ts';
 import type { ResolvedStacks, Stack } from '../stacks.ts';
 import { foundAtRoot } from '../stacks.ts';
-import { isSeeded, templatePaths, templatesFor } from '../templates.ts';
+import {
+  isSeeded,
+  markdownInPlaceOf,
+  templatePaths,
+  templatesFor,
+} from '../templates.ts';
 import type { Terminal } from '../terminal.ts';
 
 /** What `init` is asked to do. */
@@ -33,12 +39,23 @@ export interface InitOptions {
   readonly yes: boolean;
 }
 
+/**
+ * A form that `init` leaves out, since the repository keeps a Markdown template
+ * of the same name in its place. `init` writes and records nothing for it.
+ */
+interface LeftOut {
+  readonly file: string;
+  /** The Markdown template's path. */
+  readonly markdown: string;
+}
+
 /** What `init` found to do, before it does any of it. */
 type Plan =
   | { readonly kind: 'done'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string }
   | {
       readonly kind: 'planned';
+      readonly left: readonly LeftOut[];
       readonly manifest: Manifest;
       readonly stacks: ResolvedStacks;
       readonly steps: readonly Step[];
@@ -83,8 +100,9 @@ const intents: Readonly<Record<Step['kind'], string>> = {
  * Writes each template whose file is missing, with the parts for the
  * repository's stacks, keeps each file the repository already has, and records
  * them all and the stacks in the manifest. A copy the manifest already records
- * stays as it is. Unless `--yes` says to go ahead, it lists what it will do and
- * asks first, and without a terminal to ask at, it writes nothing.
+ * stays as it is, and a form that the repository keeps a Markdown template in
+ * place of stays out. Unless `--yes` says to go ahead, it lists what it will do
+ * and asks first, and without a terminal to ask at, it writes nothing.
  */
 export async function init(
   options: InitOptions,
@@ -119,7 +137,7 @@ export async function init(
 
 /**
  * Writes the missing files, records every file and the stacks, and says what
- * happened to each file, and what stacks it found.
+ * happened to each file, what stacks it found, and which forms it left out.
  */
 function carryOut(
   plan: Extract<Plan, { readonly kind: 'planned' }>,
@@ -135,6 +153,9 @@ function carryOut(
       writeFileSync(target, text);
     }
     context.output.stdout(`${outcomes[kind](file)}\n`);
+  }
+  for (const { file, markdown } of plan.left) {
+    context.output.stdout(`Left out ${file}, ${markdownInPlace(markdown)}.\n`);
   }
   const copies = plan.steps.map(
     ({ file, text }) => [file, { blob: blobId(text), template: file }] as const,
@@ -156,11 +177,19 @@ function isYes(answer: string): boolean {
   return /^\s*y(?:es)?\s*$/iv.test(answer);
 }
 
+/** Each form that `init` leaves out, as a line of its own, without its break. */
+function leftOutLines(left: readonly LeftOut[]): readonly string[] {
+  return left.map(
+    ({ file, markdown }) => `  ${file}: missing, ${markdownInPlace(markdown)}`,
+  );
+}
+
 /**
  * What `init` will do with each file, which it lists before it asks, after the
- * stacks it found, if it looked for them.
+ * stacks it found, if it looked for them, and then the forms it leaves out.
  */
 function listing({
+  left,
   stacks,
   steps,
 }: Extract<Plan, { readonly kind: 'planned' }>): string {
@@ -168,12 +197,19 @@ function listing({
     ? `init found ${foundAtRoot(stacks.stacks)}. Pass --stacks to name them instead.\n`
     : '';
   const lines = steps.map(({ file, kind }) => `  ${file}: ${intents[kind]}\n`);
-  return `${found}init will record these files in ${manifestPath}:\n${lines.join('')}`;
+  const leaving =
+    left.length === 0
+      ? ''
+      : `init will leave out these forms:\n${leftOutLines(left)
+          .map((line) => `${line}\n`)
+          .join('')}`;
+  return `${found}init will record these files in ${manifestPath}:\n${lines.join('')}${leaving}`;
 }
 
 /**
  * What `init` will do with each template the manifest does not record yet, or
- * why it does nothing.
+ * why it does nothing. It leaves out each form that the repository keeps a
+ * Markdown template in place of, and needs no value for one.
  */
 function planOf(options: InitOptions, context: Context): Plan {
   const read = readManifest(context.root);
@@ -192,18 +228,38 @@ function planOf(options: InitOptions, context: Context): Plan {
       message: `${manifestPath} already records every template.`,
     };
   }
+  const left = templates.flatMap(({ file }) => {
+    const markdown = markdownInPlaceOf(file, context.root);
+    return markdown === undefined ? [] : { file, markdown };
+  });
+  const taken = templates.filter(({ file }) =>
+    left.every((form) => form.file !== file),
+  );
+  if (taken.length === 0) {
+    return {
+      kind: 'done',
+      message: `${manifestPath} already records every template but the forms that init leaves out:\n${leftOutLines(left).join('\n')}`,
+    };
+  }
   const resolved = resolveValues(
-    templates.flatMap(({ template }) => placeholderNames(template)),
+    taken.flatMap(({ template }) => placeholderNames(template)),
     { ...manifest.values, ...options.values },
     context,
   );
   if (resolved.kind === 'missing') {
     return { kind: 'failed', message: missingValues(resolved.placeholders) };
   }
-  const steps = templates.map(({ file, template }) =>
+  const steps = taken.map(({ file, template }) =>
     stepFor(file, render(template, resolved.values), context.root),
   );
-  return { kind: 'planned', manifest, stacks, steps, values: resolved.values };
+  return {
+    kind: 'planned',
+    left,
+    manifest,
+    stacks,
+    steps,
+    values: resolved.values,
+  };
 }
 
 /** What to do with a template's file, given the text its template renders. */
