@@ -1,5 +1,37 @@
 # @goodnight-dev/repo-kit
 
+## 0.10.0
+
+### Minor Changes
+
+- b9ce600: The pull request template that `init` writes opens with a
+  second comment, under the one for the title: each paragraph and list
+  item goes on one line, since GitHub shows every line break in a
+  description. The template is seeded, so `init` writes it only into a
+  repository that has none, and a repository with a template of its
+  own adds the comment itself.
+- c004903: The issue forms and the code of conduct that `init` writes
+  stay as they are when Prettier formats them at its defaults, at the
+  widths that the EditorConfig template sets, or, for YAML, at 80
+  columns with prose wrapped, so a new copy passes a repository's
+  format check. Four descriptions in the bug report and task forms are
+  shorter, so each fits on its key's line within 80 columns, and the
+  code of conduct links to version 2.1 of the Contributor Covenant
+  directly. `check` reports an unedited copy of the earlier text as
+  behind its template, and `repo-kit add <file>` updates it. A copy
+  that Prettier has already rewritten takes the new text with
+  `--force`.
+- 070f8a0: `init` and `audit` tell a Markdown issue template from a
+  missing form. Where `.github/ISSUE_TEMPLATE/` has a Markdown
+  template of the same name as a missing form, such as `bug_report.md`
+  for `bug_report.yml`, `init` leaves the form out and records nothing
+  for it, so GitHub's template chooser no longer lists the same
+  template twice, and a later `init` with nothing else to do says so
+  without asking. `audit` names the Markdown template in the form's
+  line, and still counts the form as falling short. To take the form,
+  remove the Markdown template and run `repo-kit add` with the form's
+  path.
+
 ## 0.9.0
 
 ### Minor Changes
