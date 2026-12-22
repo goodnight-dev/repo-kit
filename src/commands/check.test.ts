@@ -72,12 +72,14 @@ async function repository(): Promise<string> {
 
 describe('repo-kit check', () => {
   it('reports each copy as current', async () => {
-    expect(await capture(['check'], await repository())).toStrictEqual({
-      code: exitCode.success,
-      stderr: '',
-      stdout:
-        '.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n',
-    });
+    await expect(capture(['check'], await repository())).resolves.toStrictEqual(
+      {
+        code: exitCode.success,
+        stderr: '',
+        stdout:
+          '.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n',
+      },
+    );
   });
 
   it('fails on an unedited copy of an earlier version of its template', async () => {
@@ -86,7 +88,7 @@ describe('repo-kit check', () => {
     writeText(root, 'LICENSE', earlier);
     record(root, 'LICENSE', { blob: blobId(earlier), template: 'LICENSE' });
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout:
@@ -99,7 +101,7 @@ describe('repo-kit check', () => {
     writeText(root, 'LICENSE', ownLicense);
     writeText(root, '.editorconfig', 'root = true\n');
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 2 copies are out of step with the templates.\n',
       stdout:
@@ -114,7 +116,7 @@ describe('repo-kit check', () => {
     writeText(root, 'LICENSE', ownLicense);
     record(root, 'LICENSE', { ...written, reason });
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `.editorconfig: current\nCODE_OF_CONDUCT.md: current\nLICENSE: different from its template, for a recorded reason: ${reason}\n`,
@@ -135,7 +137,7 @@ describe('repo-kit check', () => {
     const root = await repository();
     rmSync(path.join(root, 'LICENSE'));
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout:
@@ -152,7 +154,7 @@ describe('repo-kit check', () => {
       'A template of the repository’s own.\n',
     );
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `.editorconfig: current\n${pullRequestTemplate}: seeded, so its text is the repository's own\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
@@ -164,7 +166,7 @@ describe('repo-kit check', () => {
     await capture(['add', pullRequestTemplate], root);
     rmSync(path.join(root, pullRequestTemplate));
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout: `.editorconfig: current\n${pullRequestTemplate}: missing\nCODE_OF_CONDUCT.md: current\nLICENSE: current\n`,
@@ -176,7 +178,7 @@ describe('repo-kit check', () => {
     writeManifest(root, { ...emptyManifest, stacks: ['node'] });
     await capture(['add', dependabotFile], root);
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${dependabotFile}: current\n`,
@@ -189,7 +191,7 @@ describe('repo-kit check', () => {
     await capture(['add', dependabotFile], root);
     writeManifest(root, { ...manifestOf(root), stacks: ['go', 'node'] });
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 1 copy is out of step with the templates.\n',
       stdout: `${dependabotFile}: behind its template, and unedited: repo-kit add ${dependabotFile} updates it\n`,
@@ -223,7 +225,9 @@ describe('repo-kit check', () => {
   });
 
   it('fails without a manifest, and names init and audit', async () => {
-    expect(await capture(['check'], temporaryRepository())).toStrictEqual({
+    await expect(
+      capture(['check'], temporaryRepository()),
+    ).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: `repo-kit: no manifest at ${manifestPath}. repo-kit init starts one, and repo-kit audit compares the repository with the templates without one.\n`,
       stdout: '',
@@ -234,7 +238,7 @@ describe('repo-kit check', () => {
     const root = await repository();
     writeText(root, manifestPath, '{"version": 1, "files": {}}\n');
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: `repo-kit: ${manifestPath} needs "values", an object of strings.\n`,
       stdout: '',
@@ -245,7 +249,7 @@ describe('repo-kit check', () => {
     const root = temporaryRepository();
     writeManifest(root, emptyManifest);
 
-    expect(await capture(['check'], root)).toStrictEqual({
+    await expect(capture(['check'], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${manifestPath} records no copies.\n`,

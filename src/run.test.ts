@@ -12,7 +12,7 @@ const width = Math.max(...templatePaths.map((file) => file.length));
 
 describe('run', () => {
   it('prints the version', async () => {
-    expect(await capture(['--version'])).toStrictEqual({
+    await expect(capture(['--version'])).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `${packageJson.version}\n`,
@@ -20,7 +20,7 @@ describe('run', () => {
   });
 
   it.each(['--help', '-h'])('prints the usage for %s', async (flag) => {
-    expect(await capture([flag])).toStrictEqual({
+    await expect(capture([flag])).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: usage,
@@ -32,7 +32,7 @@ describe('run', () => {
   });
 
   it('prints the usage as an error without a command', async () => {
-    expect(await capture([])).toStrictEqual({
+    await expect(capture([])).resolves.toStrictEqual({
       code: exitCode.usage,
       stderr: usage,
       stdout: '',
@@ -48,7 +48,7 @@ describe('run', () => {
   });
 
   it('rejects an unknown command', async () => {
-    expect(await capture(['install'])).toStrictEqual({
+    await expect(capture(['install'])).resolves.toStrictEqual({
       code: exitCode.usage,
       stderr: `repo-kit: unknown command "install"\n\n${usage}`,
       stdout: '',

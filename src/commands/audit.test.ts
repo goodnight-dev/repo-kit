@@ -84,7 +84,9 @@ describe('repo-kit audit', () => {
     writeText(root, 'README.md', '# An engine\n');
     const before = filesOf(root);
 
-    expect(await capture(['audit', ...valueFlags], root)).toStrictEqual({
+    await expect(
+      capture(['audit', ...valueFlags], root),
+    ).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: 'repo-kit: 12 files fall short of the templates.\n',
       stdout: [
@@ -194,7 +196,7 @@ describe('repo-kit audit', () => {
     const root = repository();
     writeText(root, manifestPath, '{"version": 1, "files": {}}\n');
 
-    expect(await capture(['audit'], root)).toStrictEqual({
+    await expect(capture(['audit'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: `repo-kit: ${manifestPath} needs "values", an object of strings.\n`,
       stdout: '',

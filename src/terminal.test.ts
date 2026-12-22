@@ -32,23 +32,26 @@ async function ask(
 
 describe('terminalOf', () => {
   it('writes the question and returns the line typed', async () => {
-    expect(await ask(['yes\n'])).toStrictEqual({
+    await expect(ask(['yes\n'])).resolves.toStrictEqual({
       answer: 'yes',
       written: question,
     });
   });
 
   it('returns an empty answer when the input ends first', async () => {
-    expect(await ask([])).toStrictEqual({ answer: '', written: question });
+    await expect(ask([])).resolves.toStrictEqual({
+      answer: '',
+      written: question,
+    });
   });
 
   it('returns an empty answer for a line that never ends', async () => {
-    expect(await ask(['yes'])).toHaveProperty('answer', '');
+    await expect(ask(['yes'])).resolves.toHaveProperty('answer', '');
   });
 
   it('returns an empty answer for Ctrl-C at a terminal', async () => {
     const ctrlC = '\u{3}';
 
-    expect(await ask([ctrlC], true)).toHaveProperty('answer', '');
+    await expect(ask([ctrlC], true)).resolves.toHaveProperty('answer', '');
   });
 });

@@ -76,7 +76,9 @@ describe('formatManifest', () => {
     const text = formatManifest(written);
     const options = await resolveConfig(file);
 
-    expect(await format(text, { ...options, filepath: file })).toBe(text);
+    await expect(format(text, { ...options, filepath: file })).resolves.toBe(
+      text,
+    );
   });
 
   it('writes the stacks sorted by name, each once', () => {

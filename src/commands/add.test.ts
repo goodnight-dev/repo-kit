@@ -70,7 +70,7 @@ describe('repo-kit add', () => {
   it('writes the license with the year and git user.name, and records it', async () => {
     const root = repository();
 
-    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
+    await expect(capture(['add', 'LICENSE'], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: 'Wrote LICENSE.\n',
@@ -118,11 +118,13 @@ describe('repo-kit add', () => {
     const root = repository();
     writeManifest(root, { ...emptyManifest, stacks: ['go', 'node'] });
 
-    expect(await capture(['add', dependabotFile], root)).toStrictEqual({
-      code: exitCode.success,
-      stderr: '',
-      stdout: `Wrote ${dependabotFile}.\n`,
-    });
+    await expect(capture(['add', dependabotFile], root)).resolves.toStrictEqual(
+      {
+        code: exitCode.success,
+        stderr: '',
+        stdout: `Wrote ${dependabotFile}.\n`,
+      },
+    );
     expect(readText(root, dependabotFile)).toBe(
       selectParts(readTemplate(dependabotFile), ['go', 'node']),
     );
@@ -137,11 +139,13 @@ describe('repo-kit add', () => {
     writeText(root, 'package.json', '{}\n');
     writeText(root, 'go.mod', 'module example.com/engine\n');
 
-    expect(await capture(['add', dependabotFile], root)).toStrictEqual({
-      code: exitCode.success,
-      stderr: '',
-      stdout: `Found the stacks go and node at the repository's root.\nWrote ${dependabotFile}.\n`,
-    });
+    await expect(capture(['add', dependabotFile], root)).resolves.toStrictEqual(
+      {
+        code: exitCode.success,
+        stderr: '',
+        stdout: `Found the stacks go and node at the repository's root.\nWrote ${dependabotFile}.\n`,
+      },
+    );
     expect(readText(root, dependabotFile)).toBe(
       selectParts(readTemplate(dependabotFile), ['go', 'node']),
     );
@@ -154,7 +158,9 @@ describe('repo-kit add', () => {
   it('says so when it finds no stacks at the root', async () => {
     const root = repository();
 
-    expect(await capture(['add', dependabotFile], root)).toHaveProperty(
+    await expect(
+      capture(['add', dependabotFile], root),
+    ).resolves.toHaveProperty(
       'stdout',
       `Found no stacks at the repository's root.\nWrote ${dependabotFile}.\n`,
     );
@@ -165,7 +171,7 @@ describe('repo-kit add', () => {
     const root = repository();
     writeText(root, 'package.json', '{}\n');
 
-    expect(await capture(['add', 'LICENSE'], root)).toHaveProperty(
+    await expect(capture(['add', 'LICENSE'], root)).resolves.toHaveProperty(
       'stdout',
       'Wrote LICENSE.\n',
     );
@@ -176,9 +182,9 @@ describe('repo-kit add', () => {
     const root = repository();
     writeText(root, 'package.json', '{}\n');
 
-    expect(
-      await capture(['add', dependabotFile, '--stacks', 'docker'], root),
-    ).toHaveProperty('stdout', `Wrote ${dependabotFile}.\n`);
+    await expect(
+      capture(['add', dependabotFile, '--stacks', 'docker'], root),
+    ).resolves.toHaveProperty('stdout', `Wrote ${dependabotFile}.\n`);
     expect(readText(root, dependabotFile)).toBe(
       selectParts(readTemplate(dependabotFile), ['docker']),
     );
@@ -205,7 +211,7 @@ describe('repo-kit add', () => {
     const root = repository();
     writeText(root, 'LICENSE', license());
 
-    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
+    await expect(capture(['add', 'LICENSE'], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: 'Recorded LICENSE, which already matches its template.\n',
@@ -227,7 +233,7 @@ describe('repo-kit add', () => {
       },
     });
 
-    expect(await capture(['add', 'LICENSE'], root)).toHaveProperty(
+    await expect(capture(['add', 'LICENSE'], root)).resolves.toHaveProperty(
       'stdout',
       'Replaced LICENSE, an unedited copy of an earlier version of its template.\n',
     );
@@ -259,9 +265,9 @@ describe('repo-kit add', () => {
       writeManifest(root, recorded);
       const manifest = readManifest(root);
 
-      expect(
-        await capture(['add', '.editorconfig', 'LICENSE'], root),
-      ).toStrictEqual({
+      await expect(
+        capture(['add', '.editorconfig', 'LICENSE'], root),
+      ).resolves.toStrictEqual({
         code: exitCode.failure,
         stderr: `repo-kit: LICENSE ${state}. Pass --force to replace it.\n`,
         stdout: '',
@@ -276,7 +282,9 @@ describe('repo-kit add', () => {
     const root = repository();
     writeText(root, 'LICENSE', 'A license of the repository’s own.\n');
 
-    expect(await capture(['add', '--force', 'LICENSE'], root)).toHaveProperty(
+    await expect(
+      capture(['add', '--force', 'LICENSE'], root),
+    ).resolves.toHaveProperty(
       'stdout',
       'Replaced LICENSE, which differed from its template.\n',
     );
@@ -286,7 +294,7 @@ describe('repo-kit add', () => {
   it('refuses without a copyright holder, and names the flag', async () => {
     const root = temporaryRepository();
 
-    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
+    await expect(capture(['add', 'LICENSE'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr:
         'repo-kit: nothing gives the copyright holder. Pass --holder <name>.\n',
@@ -299,12 +307,12 @@ describe('repo-kit add', () => {
     const root = repository();
     const values = { holder: 'Grace Hopper', year: '1952' };
 
-    expect(
-      await capture(
+    await expect(
+      capture(
         ['add', 'LICENSE', '--holder', values.holder, '--year', values.year],
         root,
       ),
-    ).toHaveProperty('code', exitCode.success);
+    ).resolves.toHaveProperty('code', exitCode.success);
     expect(readText(root, 'LICENSE')).toBe(license(values));
     expect(readManifest(root)).toHaveProperty(['manifest', 'values'], values);
   });
@@ -313,8 +321,8 @@ describe('repo-kit add', () => {
     const root = repository();
     const owners = '@ada @octo-org/docs grace@example.com';
 
-    expect(
-      await capture(
+    await expect(
+      capture(
         [
           'add',
           codeownersFile,
@@ -323,7 +331,7 @@ describe('repo-kit add', () => {
         ],
         root,
       ),
-    ).toStrictEqual({
+    ).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `Wrote ${codeownersFile}.\n`,
@@ -343,22 +351,23 @@ describe('repo-kit add', () => {
     await capture(['add', codeownersFile, '--codeowners', '@ada'], root);
     rmSync(path.join(root, codeownersFile));
 
-    expect(await capture(['add', codeownersFile], root)).toHaveProperty(
-      'code',
-      exitCode.success,
-    );
+    await expect(
+      capture(['add', codeownersFile], root),
+    ).resolves.toHaveProperty('code', exitCode.success);
     expect(readText(root, codeownersFile)).toContain('\n* @ada\n');
   });
 
   it('refuses without the code owners, names the flag, and writes nothing', async () => {
     const root = repository();
 
-    expect(await capture(['add', codeownersFile], root)).toStrictEqual({
-      code: exitCode.failure,
-      stderr:
-        'repo-kit: nothing gives the code owners. Pass --codeowners <owners>.\n',
-      stdout: '',
-    });
+    await expect(capture(['add', codeownersFile], root)).resolves.toStrictEqual(
+      {
+        code: exitCode.failure,
+        stderr:
+          'repo-kit: nothing gives the code owners. Pass --codeowners <owners>.\n',
+        stdout: '',
+      },
+    );
     expect(readManifest(root)).toStrictEqual({ kind: 'missing' });
     expect(() => readText(root, codeownersFile)).toThrow('ENOENT');
   });
@@ -367,9 +376,9 @@ describe('repo-kit add', () => {
     const root = repository();
     const address = 'conduct@example.com';
 
-    expect(
-      await capture(['add', codeOfConductFile, '--conduct', address], root),
-    ).toStrictEqual({
+    await expect(
+      capture(['add', codeOfConductFile, '--conduct', address], root),
+    ).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `Wrote ${codeOfConductFile}.\n`,
@@ -389,7 +398,9 @@ describe('repo-kit add', () => {
   it('refuses without the address for conduct reports, names the flag, and writes nothing', async () => {
     const root = repository();
 
-    expect(await capture(['add', codeOfConductFile], root)).toStrictEqual({
+    await expect(
+      capture(['add', codeOfConductFile], root),
+    ).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr:
         'repo-kit: nothing gives the address for conduct reports. Pass --conduct <email>.\n',
@@ -402,9 +413,9 @@ describe('repo-kit add', () => {
   it('names every value the templates need and nothing gives, and writes nothing', async () => {
     const root = repository();
 
-    expect(
-      await capture(['add', codeownersFile, codeOfConductFile], root),
-    ).toStrictEqual({
+    await expect(
+      capture(['add', codeownersFile, codeOfConductFile], root),
+    ).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr:
         'repo-kit: nothing gives the code owners or the address for conduct reports. Pass --codeowners <owners> and --conduct <email>.\n',
@@ -418,7 +429,7 @@ describe('repo-kit add', () => {
     const root = repository();
     git(root, 'remote', 'add', 'origin', 'git@github.com:ada/engine.git');
 
-    expect(await capture(['add', securityFile], root)).toStrictEqual({
+    await expect(capture(['add', securityFile], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `Wrote ${securityFile}.\n`,
@@ -451,7 +462,7 @@ describe('repo-kit add', () => {
     const root = repository();
     git(root, 'remote', 'add', 'origin', 'https://gitlab.com/ada/engine.git');
 
-    expect(await capture(['add', securityFile], root)).toStrictEqual({
+    await expect(capture(['add', securityFile], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr:
         'repo-kit: nothing gives the repository on GitHub. Pass --repository <owner/name>.\n',
@@ -464,7 +475,7 @@ describe('repo-kit add', () => {
     const root = repository();
     git(root, 'remote', 'add', 'origin', 'git@github.com:ada/engine.git');
 
-    expect(await capture(['add', readmeFile], root)).toStrictEqual({
+    await expect(capture(['add', readmeFile], root)).resolves.toStrictEqual({
       code: exitCode.success,
       stderr: '',
       stdout: `Wrote ${readmeFile}.\n`,
@@ -507,10 +518,12 @@ describe('repo-kit add', () => {
       stdout: '',
     };
 
-    expect(await capture(['add', readmeFile], root)).toStrictEqual(missing);
-    expect(
-      await capture(['add', readmeFile, '--name', 'engine'], root),
-    ).toStrictEqual(missing);
+    await expect(capture(['add', readmeFile], root)).resolves.toStrictEqual(
+      missing,
+    );
+    await expect(
+      capture(['add', readmeFile, '--name', 'engine'], root),
+    ).resolves.toStrictEqual(missing);
     expect(() => readText(root, readmeFile)).toThrow('ENOENT');
   });
 
@@ -528,7 +541,7 @@ describe('repo-kit add', () => {
     const folder = path.join(root, 'docs');
     mkdirSync(folder);
 
-    expect(await capture(['add', 'LICENSE'], folder)).toHaveProperty(
+    await expect(capture(['add', 'LICENSE'], folder)).resolves.toHaveProperty(
       'code',
       exitCode.success,
     );
@@ -540,7 +553,7 @@ describe('repo-kit add', () => {
     writeManifest(root, emptyManifest);
     writeText(root, manifestPath, '{}\n');
 
-    expect(await capture(['add', 'LICENSE'], root)).toStrictEqual({
+    await expect(capture(['add', 'LICENSE'], root)).resolves.toStrictEqual({
       code: exitCode.failure,
       stderr: `repo-kit: ${manifestPath} needs "version": 1.\n`,
       stdout: '',
@@ -604,6 +617,7 @@ describe('repo-kit add', () => {
     const result = await capture(['add', ...argv], repository());
 
     expect(result.code).toBe(exitCode.usage);
+
     const expected = `repo-kit: ${message}\n`;
 
     expect(result.stderr.slice(0, expected.length)).toBe(expected);
