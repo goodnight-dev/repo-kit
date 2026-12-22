@@ -15,8 +15,8 @@ and pnpm switches to it on its own.
 
 ```sh
 pnpm install  # dependencies, and the git hooks
-pnpm check    # format, lint, typecheck, test, build, check:package,
-              # check:copies
+pnpm check    # format, lint, typecheck, knip, test, build,
+              # check:package, check:copies
 ```
 
 `pnpm check` runs the same checks as CI. The git hooks, which lefthook
@@ -27,6 +27,10 @@ installs through the `prepare` script, run on every commit and push:
 - **commit-msg:** commitlint checks the message.
 - **pre-push:** `pnpm check` runs in full, since a change can break a
   file it never touched.
+
+The lint reads one file at a time. `pnpm knip` reads the whole
+package, and fails on a file, an export, a type, a dependency, or a
+catalog entry that nothing uses, and on an import cycle.
 
 The build writes the bin to `dist/cli.mjs` and checks `package.json`
 against it with publint. `pnpm check:package` lists the files the
@@ -144,8 +148,9 @@ linters point them out:
   with its letters in uppercase: `\u{A9}`, not `\xA9` or `\u{a9}`.
 - **Doc comments:** in TSDoc's form, with `*` at the start of each
   line, and a comment with one line of text on one line:
-  `/** The help text. */`. The lint asks for the one-line form, and
-  review keeps the prefix.
+  `/** The help text. */`. The lint asks for both, and rejects a tag
+  that none of JSDoc, TSDoc, or TypeDoc defines, or that a type makes
+  redundant, such as `@type`.
 - **Complexity:** a function's cyclomatic complexity stays at 10 or
   below, its blocks nest at most 3 deep, and its callbacks at most 4.
 - **Parameters:** a function takes at most three. One that needs more
