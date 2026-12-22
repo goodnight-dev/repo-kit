@@ -5,6 +5,7 @@ import markdown from '@eslint/markdown';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import functional from 'eslint-plugin-functional';
+import jsdoc from 'eslint-plugin-jsdoc';
 import packageJson from 'eslint-plugin-package-json';
 import perfectionist from 'eslint-plugin-perfectionist';
 import { configs as pnpm } from 'eslint-plugin-pnpm';
@@ -477,6 +478,24 @@ const config: Config[] = defineConfig(
       'unicorn/prefer-temporal': 'off',
       'unicorn/prefer-uint8array-base64': 'off',
       'unicorn/prefer-uint8array-hex': 'off',
+    },
+  },
+  {
+    // Doc comments take TSDoc's form, with ` * ` before each line. A tag is
+    // one that JSDoc, TSDoc, or TypeDoc defines, unless a type makes it
+    // redundant, as with `@type`. TSDoc's `@typeParam` stays as written,
+    // where the plugin would ask for `@template`.
+    files: ['**/*.ts'],
+    plugins: { jsdoc },
+    rules: {
+      'jsdoc/check-tag-names': ['error', { typed: true }],
+      'jsdoc/require-asterisk-prefix': 'error',
+    },
+    settings: {
+      jsdoc: {
+        mode: 'typescript',
+        tagNamePreference: { template: 'typeParam' },
+      },
     },
   },
   {

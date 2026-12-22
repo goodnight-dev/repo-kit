@@ -153,8 +153,8 @@ Requires Node.js 24 or later and pnpm 12, pinned in `package.json`.
 
 ```sh
 pnpm install  # also installs the git hooks
-pnpm check    # format, lint, typecheck, test, build, check:package,
-              # check:copies
+pnpm check    # format, lint, typecheck, knip, test, build,
+              # check:package, check:copies
 ```
 
 `pnpm check` runs the same checks as CI.

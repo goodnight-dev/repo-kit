@@ -6,13 +6,6 @@ import type { ResolvedStacks, StackSources } from './stacks.ts';
 import { resolveStacks } from './stacks.ts';
 
 /**
- * How a copy relates to its template once repo-kit writes it (ADR 0002). A
- * synced copy follows its template, and `check` compares the two. A seeded copy
- * is the repository's own once written, so `check` only looks for it.
- */
-export type Kind = 'seeded' | 'synced';
-
-/**
  * A template, named by the path its copy is written to, from the repository's
  * root. The template lives at the same path under `templates/`.
  */
@@ -32,6 +25,13 @@ export interface TemplatesFor {
     readonly template: string;
   }[];
 }
+
+/**
+ * How a copy relates to its template once repo-kit writes it (ADR 0002). A
+ * synced copy follows its template, and `check` compares the two. A seeded copy
+ * is the repository's own once written, so `check` only looks for it.
+ */
+type Kind = 'seeded' | 'synced';
 
 /**
  * The folder that holds the templates. The sources in `src/` and the build in
