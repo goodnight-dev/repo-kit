@@ -138,7 +138,7 @@ export function resolveValues(
  * A placeholder in a template's text: a name in lowercase letters between
  * braces.
  */
-const placeholder = /\{(?<name>[a-z]+)\}/gv;
+const placeholderPattern = /\{(?<name>[a-z]+)\}/gv;
 
 /**
  * The names of the placeholders in a template's text, each once, in the order
@@ -146,7 +146,7 @@ const placeholder = /\{(?<name>[a-z]+)\}/gv;
  */
 export function placeholderNames(text: string): readonly string[] {
   const names = new Set<string>();
-  for (const { groups } of text.matchAll(placeholder)) {
+  for (const { groups } of text.matchAll(placeholderPattern)) {
     const name = groups?.['name'];
     if (name !== undefined) {
       names.add(name);
@@ -160,7 +160,7 @@ export function placeholderNames(text: string): readonly string[] {
  * value is a mistake in the caller, which finds every value first.
  */
 export function render(text: string, values: Values): string {
-  return text.replaceAll(placeholder, (_match: string, name: string) => {
+  return text.replaceAll(placeholderPattern, (_match: string, name: string) => {
     const value = values[name];
     if (value === undefined) {
       throw new Error(`No value for the placeholder {${name}}.`);

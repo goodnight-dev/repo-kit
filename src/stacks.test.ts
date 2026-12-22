@@ -41,7 +41,7 @@ describe('stacks', () => {
     ]);
   });
 
-  it.each(stackNames)('knows %s as a stack', (name) => {
+  it.each<string>(stackNames)('knows %s as a stack', (name) => {
     expect(isStack(name)).toBe(true);
   });
 
