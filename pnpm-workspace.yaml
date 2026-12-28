@@ -11,41 +11,41 @@ catalog:
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/js': 10.0.1
   '@eslint/json': 2.1.2
-  '@eslint/markdown': 9.0.0
+  '@eslint/markdown': 9.1.0
   # Bundled into dist/cli.mjs, so it must declare no dependencies of its own
   # (ADR 0012). tsdown.config.ts names it among the packages the build may
   # bundle.
-  '@goodnight-dev/predicate': 0.8.0
+  '@goodnight-dev/predicate': 0.10.0
   # The types of the oldest Node.js release the package supports, so code that
   # needs a newer release fails the type check.
   '@types/node': 24.19.5
   # Vitest's coverage provider, which counts through V8. Its version is always
   # Vitest's own.
   '@vitest/coverage-v8': 5.1.2
-  '@vitest/eslint-plugin': 1.6.28
+  '@vitest/eslint-plugin': 1.6.29
   eslint: 10.17.0
   eslint-config-prettier: 10.2.0
   eslint-plugin-functional: 10.0.1
-  eslint-plugin-jsdoc: 65.8.7
+  eslint-plugin-jsdoc: 65.10.0
   eslint-plugin-package-json: 1.15.1
   eslint-plugin-perfectionist: 5.14.0
-  eslint-plugin-pnpm: 1.9.1
+  eslint-plugin-pnpm: 1.10.0
   eslint-plugin-regexp: 3.3.3
   eslint-plugin-unicorn: 81.0.2
   # ESLint loads eslint.config.ts through jiti.
   jiti: 2.7.0
-  knip: 6.56.2
+  knip: 6.58.0
   lefthook: 2.3.3
   prettier: 3.10.3
   # tsdown runs publint after the build when it is installed.
   publint: 0.3.25
-  tsdown: 0.23.10
+  tsdown: 0.23.12
   # typescript-eslint 8.74 supports TypeScript up to 6.0, so TypeScript 7 waits
   # until it does.
   typescript: 6.0.3
-  typescript-eslint: 8.76.0
+  typescript-eslint: 8.77.0
   # Vitest needs Vite as a peer dependency.
-  vite: 8.4.4
+  vite: 8.4.6
   vitest: 5.1.2
 
 # Dependency versions live in a catalog in this file, and `pnpm add` refuses a
